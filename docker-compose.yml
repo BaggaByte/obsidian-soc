@@ -12,7 +12,7 @@ services:
     environment:
       - PORT=3000
       - NODE_ENV=production
-      - DATABASE_URL=postgresql://obsidian_user:obsidian_password@obsidian_postgres:5432/obsidian_soc
+      - DATABASE_URL=${DATABASE_URL}
       - SURICATA_LOG_PATH=/var/log/suricata/eve.json
       - JWT_SECRET=${JWT_SECRET}
       - IPC_HMAC_SECRET=${IPC_HMAC_SECRET}
@@ -31,16 +31,16 @@ services:
     container_name: obsidian_postgres
     restart: always
     environment:
-      POSTGRES_USER: obsidian_user
-      POSTGRES_PASSWORD: obsidian_password
-      POSTGRES_DB: obsidian_soc
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "55432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U obsidian_user -d obsidian_soc"]
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -52,10 +52,10 @@ services:
     restart: always
     environment:
       - DOCKER_INFLUXDB_INIT_MODE=setup
-      - DOCKER_INFLUXDB_INIT_USERNAME=admin
-      - DOCKER_INFLUXDB_INIT_PASSWORD=obsidian_influx_password
-      - DOCKER_INFLUXDB_INIT_ORG=obsidian_org
-      - DOCKER_INFLUXDB_INIT_BUCKET=system_telemetry
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUXDB_USERNAME}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET}
     ports:
       - "8086:8086"
     volumes:
@@ -64,4 +64,3 @@ services:
 volumes:
   postgres_data:
   influxdb_data:
-

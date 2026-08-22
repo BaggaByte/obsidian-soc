@@ -1129,7 +1129,7 @@ function dispatchAlertToChannels(alert: AlertItem) {
 }
 
 
-let alertStore: AlertItem[] = [
+let alertStore: AlertItem[] = []; /*
   {
     id: 'ALT-1001',
     timestamp: new Date(Date.now() - 120000).toISOString().replace('T', ' ').substring(0, 19),
