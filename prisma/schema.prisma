@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Alert {
+  id               String    @id @db.VarChar(64)
+  timestamp        DateTime? @default(now()) @db.Timestamptz
+  severity         String    @db.VarChar(16)
+  eventType        String    @map("event_type") @db.VarChar(128)
+  sourceIp         String    @map("source_ip") @db.VarChar(45)
+  destIp           String    @map("dest_ip") @db.VarChar(45)
+  description      String?   @db.Text
+  mitreAttackId    String?   @map("mitre_attack_id") @db.VarChar(32)
+  confidenceScore  Int?      @default(80) @map("confidence_score")
+  acknowledged     Boolean?  @default(false)
+  count            Int?      @default(1)
+  hash             String?   @db.VarChar(128)
+  signatureId      String?   @map("signature_id") @db.VarChar(64)
+  lastSeen         DateTime? @default(now()) @map("last_seen") @db.Timestamptz
+  rawLog           Json?     @map("raw_log")
+  countryCode      String?   @map("country_code") @db.VarChar(3)
+  
+  // Note: search_vector column and GIN index are skipped in Prisma model 
+  // as Prisma doesn't natively support generated tsvector columns well. 
+  // We can query them with raw queries if needed.
+
+  @@index([sourceIp])
+  @@index([destIp])
+  @@index([mitreAttackId])
+  @@index([countryCode])
+  @@index([timestamp(sort: Desc)])
+  @@index([severity])
+  @@index([timestamp(sort: Desc), id(sort: Desc)])
+  @@map("alerts")
+}
+
+model ScanResult {
+  id          Int       @id @default(autoincrement())
+  targetIp    String    @map("target_ip") @db.VarChar(45)
+  profile     String    @db.VarChar(64)
+  scannedAt   DateTime? @default(now()) @map("scanned_at") @db.Timestamptz
+  openPorts   Json      @map("open_ports")
+  rawOutput   String?   @map("raw_output") @db.Text
+
+  @@map("scan_results")
+}
+
+model FirewallRule {
+  id              String    @id @db.VarChar(32)
+  ip              String    @unique @db.VarChar(45)
+  addedAt         DateTime? @default(now()) @map("added_at") @db.Timestamptz
+  action          String?   @default("DROP") @db.VarChar(16)
+  reason          String?   @db.Text
+  appliedToSystem Boolean?  @default(false) @map("applied_to_system")
+
+  @@map("firewall_rules")
+}
+
+model SystemConfig {
+  key       String    @id @db.VarChar(64)
+  value     Json
+  updatedAt DateTime? @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@map("system_config")
+}
+
+model AuditLog {
+  id          Int       @id @default(autoincrement())
+  timestamp   DateTime? @default(now()) @db.Timestamptz
+  userId      String    @map("user_id") @db.VarChar(64)
+  action      String    @db.VarChar(32)
+  targetIp    String?   @map("target_ip") @db.VarChar(45)
+  alertId     String?   @map("alert_id") @db.VarChar(64)
+  reason      String?   @db.Text
+  analystIp   String    @map("analyst_ip") @db.VarChar(45)
+
+  @@index([timestamp(sort: Desc)])
+  @@index([action])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model ArchivedAlert {
+  id               String    @id @db.VarChar(64)
+  timestamp        DateTime  @db.Timestamptz
+  severity         String    @db.VarChar(16)
+  eventType        String    @map("event_type") @db.VarChar(128)
+  sourceIp         String    @map("source_ip") @db.VarChar(64)
+  destIp           String    @map("dest_ip") @db.VarChar(64)
+  description      String?   @db.Text
+  mitreAttackId    String?   @map("mitre_attack_id") @db.VarChar(32)
+  confidenceScore  Int?      @default(80) @map("confidence_score")
+  archivedAt       DateTime? @default(now()) @map("archived_at") @db.Timestamptz
+  anonymized       Boolean?  @default(false)
+  countryCode      String?   @map("country_code") @db.VarChar(3)
+
+  @@index([sourceIp])
+  @@index([countryCode])
+  @@index([timestamp(sort: Desc)])
+  @@map("archived_alerts")
+}
+
+model NotificationChannel {
+  id        String    @id @db.VarChar(32)
+  name      String    @db.VarChar(64)
+  type      String    @db.VarChar(16)
+  target    String    @db.Text
+  enabled   Boolean?  @default(true)
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("notification_channels")
+}
+
+model RoutingRule {
+  id                String    @id @db.VarChar(32)
+  name              String    @db.VarChar(128)
+  conditionSeverity String?   @map("condition_severity") @db.VarChar(32)
+  conditionMitre    String?   @map("condition_mitre") @db.VarChar(64)
+  channelId         String?   @map("channel_id") @db.VarChar(32)
+  recipientEmail    String?   @map("recipient_email") @db.VarChar(128)
+  enabled           Boolean?  @default(true)
+  createdAt         DateTime? @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("routing_rules")
+}
+
+model OnCallSchedule {
+  id          String    @id @db.VarChar(32)
+  analystName String    @map("analyst_name") @db.VarChar(64)
+  role        String    @db.VarChar(32)
+  email       String    @db.VarChar(128)
+  phone       String    @db.VarChar(32)
+  shiftStart  String    @map("shift_start") @db.VarChar(32)
+  shiftEnd    String    @map("shift_end") @db.VarChar(32)
+  active      Boolean?  @default(true)
+
+  @@map("on_call_schedules")
+}
+
+model User {
+  id           String  @id @default(uuid())
+  username     String  @unique
+  password     String
+  name         String
+  role         String  @default("viewer")
+  refreshToken String? @map("refresh_token")
+
+  @@map("users")
+}
