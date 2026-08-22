@@ -8,7 +8,7 @@ interface AttackCorrelationTabProps {
   showToast: (msg: string, icon?: string) => void;
 }
 
-export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = ({ alerts, showToast }) => {
+export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = React.memo( ({ alerts, showToast }) => {
   const [investigatingIp, setInvestigatingIp] = useState<string | null>(null);
 
   // Group alerts by event type
@@ -179,4 +179,4 @@ export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = ({ aler
       )}
     </div>
   );
-};
+});

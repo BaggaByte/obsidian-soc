@@ -9,7 +9,7 @@ interface ThreatMapTabProps {
   threats: CountryThreat[];
 }
 
-export const ThreatMapTab: React.FC<ThreatMapTabProps> = ({ threats }) => {
+export const ThreatMapTab: React.FC<ThreatMapTabProps> = React.memo( ({ threats }) => {
   const [selectedCountry, setSelectedCountry] = useState<CountryThreat | null>(null);
 
   // Top attack vectors
@@ -137,4 +137,4 @@ export const ThreatMapTab: React.FC<ThreatMapTabProps> = ({ threats }) => {
       </div>
     </div>
   );
-};
+});

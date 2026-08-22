@@ -39,7 +39,7 @@ interface SidebarProps {
   activeRole?: 'admin' | 'analyst' | 'viewer';
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
+export const Sidebar: React.FC<SidebarProps> = React.memo( ({
   currentView,
   setCurrentView,
   settings,
@@ -327,4 +327,4 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
     </aside>
   );
-};
+});

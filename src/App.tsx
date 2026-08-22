@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Header } from './components/Header';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Sidebar } from './components/Sidebar';
 import { KPIs } from './components/KPIs';
 import { SystemAnalyticsTab } from './components/tabs/SystemAnalyticsTab';
@@ -64,12 +65,12 @@ export const App = () => {
   const lastReceivedTimestampRef = useRef<string | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = (msg: string, icon: string = '✅') => {
+  const showToast = useCallback((msg: string, icon: string = '✅') => {
     setToastMessage({ msg, icon });
     setTimeout(() => {
       setToastMessage(null);
     }, 3500);
-  };
+  }, []);
 
   // Connect to Backend WebSocket with Exponential Backoff & Event Replay
   useEffect(() => {
@@ -180,7 +181,7 @@ export const App = () => {
     };
   }, [user]);
 
-  const handleLaunchScan = async (targetIp: string, profileName: string) => {
+  const handleLaunchScan = useCallback(async (targetIp: string, profileName: string) => {
     showToast(`Launching real nmap scan against ${targetIp}...`, '📡');
     try {
       const res = await apiFetch('/api/scan', {
@@ -195,9 +196,9 @@ export const App = () => {
     } catch (e) {
       showToast('Scan failed or timed out.', '❌');
     }
-  };
+  }, [showToast]);
 
-  const handleAcknowledgeAlerts = async (ids: string[]) => {
+  const handleAcknowledgeAlerts = useCallback(async (ids: string[]) => {
     try {
       await apiFetch('/api/alerts/acknowledge', {
         method: 'POST',
@@ -212,15 +213,15 @@ export const App = () => {
         prev.map((a: Alert) => (ids.includes(a.id) ? { ...a, acknowledged: true } : a))
       );
     }
-  };
+  }, []);
 
-  const handleRefreshThreatFeed = () => {
+  const handleRefreshThreatFeed = useCallback(() => {
     setAlerts([...INITIAL_ALERTS]);
-  };
+  }, []);
 
-  const filteredAlerts = alerts.filter((a: Alert) => severityFilter.includes(a.severity));
-  const latestMetric = metrics[metrics.length - 1];
-  const previousMetric = metrics[metrics.length - 2];
+  const filteredAlerts = useMemo(() => alerts.filter((a: Alert) => severityFilter.includes(a.severity)), [alerts, severityFilter]);
+  const latestMetric = useMemo(() => metrics[metrics.length - 1], [metrics]);
+  const previousMetric = useMemo(() => metrics[metrics.length - 2], [metrics]);
 
   if (isCheckingSession) {
     return (
@@ -361,22 +362,26 @@ export const App = () => {
 
               {/* Tab Content */}
               <div className="p-4 flex-1">
-                {dashboardTab === 'analytics' && <SystemAnalyticsTab metrics={metrics} />}
-                {dashboardTab === 'map' && <ThreatMapTab threats={countryThreats} />}
-                {dashboardTab === 'correlation' && (
-                  <AttackCorrelationTab alerts={filteredAlerts} showToast={showToast} />
-                )}
-                {dashboardTab === 'mitre' && (
-                  <MitreAttackTab data={mitreData} showToast={showToast} />
-                )}
+                <ErrorBoundary>
+                  {dashboardTab === 'analytics' && <SystemAnalyticsTab metrics={metrics} />}
+                  {dashboardTab === 'map' && <ThreatMapTab threats={countryThreats} />}
+                  {dashboardTab === 'correlation' && (
+                    <AttackCorrelationTab alerts={filteredAlerts} showToast={showToast} />
+                  )}
+                  {dashboardTab === 'mitre' && (
+                    <MitreAttackTab data={mitreData} showToast={showToast} />
+                  )}
+                </ErrorBoundary>
               </div>
 
               {/* Live Threat Feed */}
-              <LiveThreatFeed
-                alerts={filteredAlerts}
-                onAcknowledgeAlerts={handleAcknowledgeAlerts}
-                showToast={showToast}
-              />
+              <ErrorBoundary>
+                <LiveThreatFeed
+                  alerts={filteredAlerts}
+                  onAcknowledgeAlerts={handleAcknowledgeAlerts}
+                  showToast={showToast}
+                />
+              </ErrorBoundary>
             </div>
           )}
 

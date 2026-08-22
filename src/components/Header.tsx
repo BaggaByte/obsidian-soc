@@ -12,7 +12,7 @@ interface HeaderProps {
   onLogout?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
+export const Header: React.FC<HeaderProps> = React.memo( ({
   connectionState = 'LIVE',
   lastPacketTimestamp = null,
   reconnectAttempt = 0,
@@ -155,4 +155,4 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
     </header>
   );
-};
+});

@@ -8,7 +8,7 @@ interface KPIsProps {
   alerts: Alert[];
 }
 
-export const KPIs: React.FC<KPIsProps> = ({ latestMetric, previousMetric, alerts }) => {
+export const KPIs: React.FC<KPIsProps> = React.memo( ({ latestMetric, previousMetric, alerts }) => {
   if (!latestMetric) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4">
@@ -109,4 +109,4 @@ export const KPIs: React.FC<KPIsProps> = ({ latestMetric, previousMetric, alerts
       </div>
     </div>
   );
-};
+});

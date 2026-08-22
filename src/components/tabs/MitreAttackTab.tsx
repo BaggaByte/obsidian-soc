@@ -8,7 +8,7 @@ interface MitreAttackTabProps {
   showToast: (msg: string, icon?: string) => void;
 }
 
-export const MitreAttackTab: React.FC<MitreAttackTabProps> = ({ data, showToast }) => {
+export const MitreAttackTab: React.FC<MitreAttackTabProps> = React.memo( ({ data, showToast }) => {
   const [selectedTactic, setSelectedTactic] = useState<string>('ALL');
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
 
@@ -135,4 +135,4 @@ export const MitreAttackTab: React.FC<MitreAttackTabProps> = ({ data, showToast 
       </div>
     </div>
   );
-};
+});

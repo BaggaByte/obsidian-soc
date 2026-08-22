@@ -22,7 +22,7 @@ interface SystemAnalyticsTabProps {
   metrics: SystemMetric[];
 }
 
-export const SystemAnalyticsTab: React.FC<SystemAnalyticsTabProps> = ({ metrics }) => {
+export const SystemAnalyticsTab: React.FC<SystemAnalyticsTabProps> = React.memo( ({ metrics }) => {
   const [algorithm, setAlgorithm] = useState('Z-Score');
   const [sensitivity, setSensitivity] = useState(0.7);
   const [realtimeAlerts, setRealtimeAlerts] = useState(true);
@@ -211,4 +211,4 @@ export const SystemAnalyticsTab: React.FC<SystemAnalyticsTabProps> = ({ metrics 
       </div>
     </div>
   );
-};
+});

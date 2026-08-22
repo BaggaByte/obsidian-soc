@@ -19,7 +19,7 @@ const COMMON_MITRE = [
   { id: 'T1059', name: 'Command & Script' }
 ];
 
-export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = ({
+export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
   alerts: initialAlertsProp,
   onAcknowledgeAlerts,
   showToast
@@ -521,4 +521,4 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = ({
       </div>
     </div>
   );
-};
+});
