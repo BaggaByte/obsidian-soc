@@ -96,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
         <div className="text-[10px] tracking-widest text-[#00ff9daa] uppercase font-bold border-b border-[#00ff9d22] pb-1 flex items-center gap-1">
           <LayoutDashboard className="h-3 w-3 text-[#00ff9d]" /> NAVIGATION
         </div>
-        <button
+        <button type="button"
           onClick={() => setCurrentView('command_center')}
           className={`w-full flex items-center gap-2 px-3 py-2 rounded transition-all border text-xs font-bold ${
             currentView === 'command_center'
@@ -107,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
           <LayoutDashboard className="h-4 w-4" />
           <span>COMMAND CENTER</span>
         </button>
-        <button
+        <button type="button"
           onClick={() => setCurrentView('scan_results')}
           className={`w-full flex items-center gap-2 px-3 py-2 rounded transition-all border text-xs font-bold ${
             currentView === 'scan_results'
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
           <Search className="h-4 w-4" />
           <span>SCAN ANALYSIS</span>
         </button>
-        <button
+        <button type="button"
           onClick={() => setCurrentView('settings')}
           className={`w-full flex items-center gap-2 px-3 py-2 rounded transition-all border text-xs font-bold ${
             currentView === 'settings'
@@ -159,8 +159,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
           />
         </div>
         <div>
-          <label className="text-[#00ff9daa] text-[11px] block mb-1">Analysis Window</label>
-          <select className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 focus:outline-none focus:border-[#00ff9d]">
+          <label htmlFor="sidebar-input-1" className="text-[#00ff9daa] text-[11px] block mb-1">Analysis Window</label>
+          <select id="sidebar-input-1" className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 focus:outline-none focus:border-[#00ff9d]">
             <option>Last Hour</option>
             <option>Last 6 Hours</option>
             <option>Last 24 Hours</option>
@@ -196,7 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
         </div>
         <div className="flex items-center justify-between pt-1 border-t border-[#00ff9d22]">
           <span className="text-[#00ff9daa] text-[11px]">Auto-correlate IOCs</span>
-          <button
+          <button type="button"
             onClick={() => setSettings({ ...settings, autoCorrelateIocs: !settings.autoCorrelateIocs })}
             className={`w-9 h-5 rounded-full transition-colors relative ${
               settings.autoCorrelateIocs ? 'bg-[#00ff9d]' : 'bg-[#1a2332] border border-[#00ff9d33]'
@@ -226,8 +226,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
           />
         </div>
         <div>
-          <label className="text-[#00ff9daa] text-[11px] block mb-1">Scan Profile</label>
-          <select
+          <label htmlFor="sidebar-input-2" className="text-[#00ff9daa] text-[11px] block mb-1">Scan Profile</label>
+          <select id="sidebar-input-2"
             value={scanProfile}
             onChange={(e) => setScanProfile(e.target.value)}
             className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#00ff9d]"
@@ -240,7 +240,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
         </div>
 
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
+          <button type="button"
             onClick={handleRunScan}
             disabled={isScanning}
             className="flex items-center justify-center gap-1 bg-[#1a2332] border border-[#00ff9d66] hover:border-[#00ff9d] hover:shadow-[0_0_12px_rgba(0,255,157,0.4)] text-[#00ff9d] py-1.5 rounded transition-all font-bold text-[11px]"
@@ -248,7 +248,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
             <Play className={`h-3 w-3 ${isScanning ? 'animate-spin' : ''}`} />
             <span>{isScanning ? 'SCANNING...' : 'LAUNCH'}</span>
           </button>
-          <button
+          <button type="button"
             onClick={() => setCurrentView('scan_results')}
             disabled={!scanResults}
             className={`flex items-center justify-center gap-1 border py-1.5 rounded transition-all font-bold text-[11px] ${
@@ -274,7 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
             {['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((s) => {
               const active = severityFilter.includes(s);
               return (
-                <button
+                <button type="button"
                   key={s}
                   onClick={() => handleToggleSeverity(s)}
                   className={`px-2 py-0.5 text-[10px] rounded border transition-all ${
@@ -290,7 +290,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
           </div>
         </div>
 
-        <button
+        <button type="button"
           onClick={() => {
             onRefreshThreatFeed();
             showToast('Threat feed cache refreshed.', '🔄');
@@ -307,7 +307,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
         <div className="text-[#00ff9d] font-semibold flex items-center gap-1.5">
           <Zap className="h-3.5 w-3.5" /> Quick Actions
         </div>
-        <button
+        <button type="button"
           onClick={() => {
             const fileName = `SOC_Report_${new Date().toISOString().replace(/[-:T.]/g, '').substring(0, 12)}.pdf`;
             showToast(`Report generated: ${fileName}`, '📤');
@@ -317,7 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
           <FileText className="h-3.5 w-3.5" />
           <span>Export Incident Report</span>
         </button>
-        <button
+        <button type="button"
           onClick={() => showToast('Test alert dispatched to on-call team!', '🔔')}
           className="w-full text-left bg-[#1a2332] border border-[#00ff9d33] hover:border-[#00ff9d] hover:shadow-[0_0_10px_rgba(0,255,157,0.2)] text-[#00ff9d] px-3 py-1.5 rounded transition-all flex items-center gap-2"
         >

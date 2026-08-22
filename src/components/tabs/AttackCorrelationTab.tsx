@@ -107,7 +107,7 @@ export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = React.m
                     </div>
                   </td>
                   <td className="p-2">
-                    <button
+                    <button type="button"
                       onClick={() => setInvestigatingIp(a.sourceIp)}
                       className="px-2 py-0.5 rounded border border-[#00ff9d66] bg-[#1a2332] hover:bg-[#00ff9d] hover:text-[#0a0e17] text-[#00ff9d] transition-all text-[10px] flex items-center gap-1"
                     >
@@ -131,7 +131,7 @@ export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = React.m
                 <Shield className="h-5 w-5 text-[#00ff9d]" />
                 <span>INVESTIGATE HOST: {investigatingIp}</span>
               </div>
-              <button
+              <button type="button"
                 onClick={() => setInvestigatingIp(null)}
                 className="text-[#00ff9daa] hover:text-[#ff4757]"
               >
@@ -151,7 +151,7 @@ export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = React.m
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2">
-                  <button
+                  <button type="button"
                     onClick={() => {
                       showToast(`Host ${investigatingIp} added to null-route ACL rules!`, '🛡️');
                       setInvestigatingIp(null);
@@ -160,7 +160,7 @@ export const AttackCorrelationTab: React.FC<AttackCorrelationTabProps> = React.m
                   >
                     🚫 BLOCK HOST IP
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => {
                       showToast(`Host ${investigatingIp} marked as whitelisted.`, '✅');
                       setInvestigatingIp(null);

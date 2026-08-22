@@ -115,7 +115,7 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
               Automated high-frequency telemetry downsampling tier: 7 days raw (2s resolution) → 30 days downsampled (1min avg) → 1 year downsampled (1h avg).
             </p>
           </div>
-          <button
+          <button type="button"
             onClick={handleUpdatePolicy}
             disabled={isProcessing}
             className="flex items-center gap-1.5 bg-[#00ff9d] text-[#0a0e17] hover:bg-[#00ff9d]/80 px-4 py-2 rounded font-bold transition-all"
@@ -190,7 +190,7 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
               <span className="font-bold text-[#00ff9d] block">Auto-Drop Expired Metrics</span>
               <span className="text-[10px] text-[#00ff9daa]">Purge metrics past 1-year window</span>
             </div>
-            <button
+            <button type="button"
               onClick={() => setAutoDrop(!autoDrop)}
               className={`w-11 h-6 rounded-full transition-colors relative ${
                 autoDrop ? 'bg-[#00ff9d]' : 'bg-[#0a0e17] border border-[#00ff9d33]'
@@ -218,14 +218,14 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <button type="button"
               onClick={handleRunArchiveNow}
               disabled={isProcessing}
               className="flex items-center gap-1.5 bg-[#1a2332] border border-[#00ff9d66] hover:border-[#00ff9d] text-[#00ff9d] px-3 py-1.5 rounded font-bold transition-all text-xs"
             >
               <Archive className="h-3.5 w-3.5" /> ARCHIVE &gt;90d ALERTS NOW
             </button>
-            <button
+            <button type="button"
               onClick={handleAnonymizeGdpr}
               disabled={isProcessing}
               className="flex items-center gap-1.5 bg-[#2ed57322] border border-[#2ed573] text-[#2ed573] hover:bg-[#2ed57344] px-3 py-1.5 rounded font-bold transition-all text-xs"

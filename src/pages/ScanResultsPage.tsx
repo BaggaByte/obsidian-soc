@@ -23,7 +23,7 @@ export const ScanResultsPage = ({
         <div className="rounded-lg border border-[#ffa502] bg-[#1a1505] p-6 text-[#ffa502] space-y-3">
           <h2 className="text-sm font-bold uppercase">⚠️ NO ACTIVE SCAN DATA FOUND</h2>
           <p>Return to the Command Center and launch an active port reconnaissance scan from the sidebar panel.</p>
-          <button
+          <button type="button"
             onClick={onReturnToDashboard}
             className="flex items-center gap-2 px-4 py-2 rounded bg-[#1a2332] border border-[#00ff9d66] text-[#00ff9d] hover:border-[#00ff9d] font-bold text-xs"
           >
@@ -78,7 +78,7 @@ export const ScanResultsPage = ({
           </p>
         </div>
 
-        <button
+        <button type="button"
           onClick={onReturnToDashboard}
           className="flex items-center gap-2 px-4 py-2 rounded bg-[#1a2332] border border-[#00ff9d66] text-[#00ff9d] hover:border-[#00ff9d] font-bold text-xs shadow-[0_0_10px_rgba(0,255,157,0.2)] transition-all"
         >
@@ -150,7 +150,7 @@ export const ScanResultsPage = ({
               </ResponsiveContainer>
             </div>
 
-            <button
+            <button type="button"
               onClick={handleExportCsv}
               className="w-full mt-3 flex items-center justify-center gap-2 bg-[#00ff9d] text-[#0a0e17] hover:bg-[#00ff9d]/80 py-2 rounded font-bold transition-all"
             >

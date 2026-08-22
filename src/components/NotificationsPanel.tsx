@@ -264,7 +264,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
                   </td>
                   <td className="p-2.5 font-mono text-[#00ff9daa] truncate max-w-xs">{ch.target}</td>
                   <td className="p-2.5 text-right">
-                    <button
+                    <button type="button"
                       onClick={() => handleDeleteChannel(ch.id)}
                       className="px-2 py-1 rounded bg-[#ff4757]/20 border border-[#ff4757] text-[#ff4757] hover:bg-[#ff4757]/40 text-[10px] inline-flex items-center gap-1"
                     >
@@ -377,7 +377,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
                       {rr.recipientEmail && <span className="text-[#00ff9daa] block text-[10px]">CC: {rr.recipientEmail}</span>}
                     </td>
                     <td className="p-2.5 text-right">
-                      <button
+                      <button type="button"
                         onClick={() => handleDeleteRoutingRule(rr.id)}
                         className="px-2 py-1 rounded bg-[#ff4757]/20 border border-[#ff4757] text-[#ff4757] hover:bg-[#ff4757]/40 text-[10px] inline-flex items-center gap-1"
                       >
@@ -506,7 +506,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
                     {oc.shiftStart} - {oc.shiftEnd}
                   </td>
                   <td className="p-2.5 text-right">
-                    <button
+                    <button type="button"
                       onClick={() => handleDeleteOnCall(oc.id)}
                       className="px-2 py-1 rounded bg-[#ff4757]/20 border border-[#ff4757] text-[#ff4757] hover:bg-[#ff4757]/40 text-[10px] inline-flex items-center gap-1"
                     >

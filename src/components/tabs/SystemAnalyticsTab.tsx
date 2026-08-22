@@ -193,7 +193,7 @@ export const SystemAnalyticsTab: React.FC<SystemAnalyticsTabProps> = React.memo(
             </div>
             <div className="flex items-center justify-between pt-1">
               <span className="text-[#00ff9daa] text-[10px]">Real-time alerts</span>
-              <button
+              <button type="button"
                 onClick={() => setRealtimeAlerts(!realtimeAlerts)}
                 className={`w-8 h-4 rounded-full transition-colors relative ${
                   realtimeAlerts ? 'bg-[#00ff9d]' : 'bg-[#1a2332] border border-[#00ff9d33]'

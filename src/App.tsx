@@ -318,7 +318,7 @@ export const App = () => {
 
               {/* Dashboard Tabs Navigation */}
               <div className="px-4 border-b border-[#00ff9d33] flex flex-wrap gap-2">
-                <button
+                <button type="button"
                   onClick={() => setDashboardTab('analytics')}
                   className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
                     dashboardTab === 'analytics'
@@ -328,7 +328,7 @@ export const App = () => {
                 >
                   <Activity className="h-4 w-4" /> 📈 System Analytics
                 </button>
-                <button
+                <button type="button"
                   onClick={() => setDashboardTab('map')}
                   className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
                     dashboardTab === 'map'
@@ -338,7 +338,7 @@ export const App = () => {
                 >
                   <Globe className="h-4 w-4" /> 🗺️ Threat Map
                 </button>
-                <button
+                <button type="button"
                   onClick={() => setDashboardTab('correlation')}
                   className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
                     dashboardTab === 'correlation'
@@ -348,7 +348,7 @@ export const App = () => {
                 >
                   <GitCommit className="h-4 w-4" /> 🔗 Attack Correlation
                 </button>
-                <button
+                <button type="button"
                   onClick={() => setDashboardTab('mitre')}
                   className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
                     dashboardTab === 'mitre'

@@ -55,7 +55,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
 
         <div className="grid grid-cols-1 gap-1.5 text-[11px]">
           {/* 1. Firewall Daemon Status */}
-          <button
+          <button type="button"
             onClick={() => openDiagnostics('daemon')}
             className="w-full flex items-center justify-between p-1.5 rounded bg-[#1a2332]/80 border border-[#00ff9d22] hover:border-[#00ff9d] transition-colors text-left"
           >
@@ -68,7 +68,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
           </button>
 
           {/* 2. Threat Intel Circuit Breaker */}
-          <button
+          <button type="button"
             onClick={() => openDiagnostics('circuit')}
             className="w-full flex items-center justify-between p-1.5 rounded bg-[#1a2332]/80 border border-[#00ff9d22] hover:border-[#00ff9d] transition-colors text-left"
           >
@@ -83,7 +83,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
           </button>
 
           {/* 3. Deduplication Ratio */}
-          <button
+          <button type="button"
             onClick={() => openDiagnostics('dedup')}
             className="w-full flex items-center justify-between p-1.5 rounded bg-[#1a2332]/80 border border-[#00ff9d22] hover:border-[#00ff9d] transition-colors text-left"
           >
@@ -94,7 +94,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
           </button>
 
           {/* 4. WebSocket Pipeline */}
-          <button
+          <button type="button"
             onClick={() => openDiagnostics('ws')}
             className="w-full flex items-center justify-between p-1.5 rounded bg-[#1a2332]/80 border border-[#00ff9d22] hover:border-[#00ff9d] transition-colors text-left"
           >
@@ -109,7 +109,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
           </button>
 
           {/* 5. RBAC Privilege Context */}
-          <button
+          <button type="button"
             onClick={() => openDiagnostics('rbac')}
             className="w-full flex items-center justify-between p-1.5 rounded bg-[#1a2332]/80 border border-[#00ff9d22] hover:border-[#00ff9d] transition-colors text-left"
           >
@@ -133,7 +133,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
                   SYSTEM HARDENING & ARCHITECTURE DIAGNOSTICS
                 </h3>
               </div>
-              <button
+              <button type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="rounded p-1 text-gray-400 hover:text-white hover:bg-gray-800"
               >
@@ -143,7 +143,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
 
             {/* Diagnostic Tabs */}
             <div className="flex border-b border-[#00ff9d33] gap-2">
-              <button
+              <button type="button"
                 onClick={() => setActiveTab('daemon')}
                 className={`px-3 py-1.5 font-bold uppercase border-b-2 transition-all ${
                   activeTab === 'daemon' ? 'border-[#00ff9d] text-[#00ff9d]' : 'border-transparent text-gray-400'
@@ -151,7 +151,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
               >
                 1. Firewall Daemon
               </button>
-              <button
+              <button type="button"
                 onClick={() => setActiveTab('circuit')}
                 className={`px-3 py-1.5 font-bold uppercase border-b-2 transition-all ${
                   activeTab === 'circuit' ? 'border-[#00ff9d] text-[#00ff9d]' : 'border-transparent text-gray-400'
@@ -159,7 +159,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
               >
                 2. Circuit Breaker
               </button>
-              <button
+              <button type="button"
                 onClick={() => setActiveTab('dedup')}
                 className={`px-3 py-1.5 font-bold uppercase border-b-2 transition-all ${
                   activeTab === 'dedup' ? 'border-[#00ff9d] text-[#00ff9d]' : 'border-transparent text-gray-400'
@@ -167,7 +167,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
               >
                 3. Deduplication
               </button>
-              <button
+              <button type="button"
                 onClick={() => setActiveTab('rbac')}
                 className={`px-3 py-1.5 font-bold uppercase border-b-2 transition-all ${
                   activeTab === 'rbac' ? 'border-[#00ff9d] text-[#00ff9d]' : 'border-transparent text-gray-400'
@@ -283,7 +283,7 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
             </div>
 
             <div className="flex justify-end pt-2">
-              <button
+              <button type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="px-4 py-1.5 rounded bg-[#00ff9d] text-black font-bold hover:bg-[#00ff9d]/80 transition-all shadow-[0_0_10px_rgba(0,255,157,0.3)]"
               >

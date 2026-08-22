@@ -64,7 +64,7 @@ export const SelfMonitoringPanel: React.FC<SelfMonitoringPanelProps> = ({ showTo
             Real-time status of backend dependencies, Dead Man's Switch, and internal memory/disk limits ("eating its own dog food"). Uptime: {Math.floor(health.uptimeSeconds / 60)} minutes.
           </p>
         </div>
-        <button
+        <button type="button"
           onClick={() => {
             fetchHealth();
             showToast('Health diagnostics refreshed.', '🔄');

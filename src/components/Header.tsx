@@ -77,7 +77,7 @@ export const Header: React.FC<HeaderProps> = React.memo( ({
           <div className="flex items-center gap-1 rounded-md border border-[#00ff9d44] bg-[#1a2332] p-1 text-xs font-mono">
             <span className="text-[10px] text-[#00ff9daa] uppercase font-bold px-1.5">ROLE:</span>
             {(['admin', 'analyst', 'viewer'] as const).map((r) => (
-              <button
+              <button type="button"
                 key={r}
                 onClick={() => onRoleChange && onRoleChange(r)}
                 className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold transition-all ${
@@ -142,11 +142,11 @@ export const Header: React.FC<HeaderProps> = React.memo( ({
           {username && (
             <div className="flex items-center gap-2 rounded-md border border-[#00ff9d33] bg-[#1a2332] px-3 py-1.5 text-xs">
               <span className="text-[#00ff9daa]">{username}</span>
-              <button
+              <button type="button"
                 onClick={onLogout}
                 title="Log out"
                 className="flex items-center gap-1 text-[#ff4757] hover:text-white transition-colors"
-              >
+               aria-label="Log Out">
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>

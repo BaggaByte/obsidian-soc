@@ -99,7 +99,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <Settings className="h-6 w-6 text-[#00ff9d]" /> ⚙️ SYSTEM CONFIGURATION
         </h1>
 
-        <button
+        <button type="button"
           onClick={onReturnToDashboard}
           className="flex items-center gap-2 px-4 py-2 rounded bg-[#1a2332] border border-[#00ff9d66] text-[#00ff9d] hover:border-[#00ff9d] font-bold text-xs shadow-[0_0_10px_rgba(0,255,157,0.2)] transition-all"
         >
@@ -109,7 +109,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
       {/* Tabs Navigation */}
       <div className="flex flex-wrap border-b border-[#00ff9d33]">
-        <button
+        <button type="button"
           onClick={() => setActiveTab('node')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'node'
@@ -119,7 +119,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           🔧 NODE SETTINGS
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('health')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'health'
@@ -129,7 +129,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           💚 HEALTH & /health
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('sensors')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'sensors'
@@ -139,7 +139,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           📡 REMOTE SENSORS
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('sigma')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'sigma'
@@ -149,7 +149,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           ⚡ SIGMA RULES & TESTER
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('suppression')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'suppression'
@@ -159,7 +159,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           🛡️ SUPPRESSION RULES ({suppressionRules.length})
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('audit')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'audit'
@@ -169,7 +169,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           📜 IMMUTABLE AUDIT TRAIL
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('notifications')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'notifications'
@@ -179,7 +179,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           🔔 NOTIFICATIONS & ON-CALL
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('retention')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'retention'
@@ -189,7 +189,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         >
           💾 RETENTION & ARCHIVE
         </button>
-        <button
+        <button type="button"
           onClick={() => setActiveTab('about')}
           className={`px-4 py-2 font-bold uppercase transition-all border-b-2 ${
             activeTab === 'about'
@@ -250,7 +250,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <span className="font-bold text-[#00ff9d] block">ENABLE AUTO-BLOCKING (IPS MODE)</span>
                 <span className="text-[10px] text-[#00ff9daa]">Automatically null-route IPs triggering critical threshold alerts</span>
               </div>
-              <button
+              <button type="button"
                 onClick={() => setSettings({ ...settings, ipsAutoBlock: !settings.ipsAutoBlock })}
                 className={`w-11 h-6 rounded-full transition-colors relative ${
                   settings.ipsAutoBlock ? 'bg-[#00ff9d]' : 'bg-[#0a0e17] border border-[#00ff9d33]'
@@ -265,7 +265,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </div>
           </div>
 
-          <button
+          <button type="button"
             onClick={handleSave}
             className="flex items-center justify-center gap-2 bg-[#00ff9d] text-[#0a0e17] hover:bg-[#00ff9d]/80 px-6 py-2.5 rounded font-bold transition-all text-xs shadow-[0_0_15px_rgba(0,255,157,0.4)]"
           >
@@ -287,8 +287,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
               <div>
-                <label className="block text-[#00ff9daa] mb-1">Source IP (e.g., 10.0.0.5 or *)</label>
-                <input
+                <label htmlFor="settings-input-1" className="block text-[#00ff9daa] mb-1">Source IP (e.g., 10.0.0.5 or *)</label>
+                  <input id="settings-input-1"
                   type="text"
                   placeholder="10.0.0.5"
                   value={newSourceIp}
@@ -297,8 +297,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[#00ff9daa] mb-1">Signature ID (e.g., 2016616)</label>
-                <input
+                <label htmlFor="settings-input-2" className="block text-[#00ff9daa] mb-1">Signature ID (e.g., 2016616)</label>
+                  <input id="settings-input-2"
                   type="text"
                   placeholder="2016616"
                   value={newSignatureId}
@@ -307,8 +307,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[#00ff9daa] mb-1">Event Type (Optional)</label>
-                <input
+                <label htmlFor="settings-input-3" className="block text-[#00ff9daa] mb-1">Event Type (Optional)</label>
+                  <input id="settings-input-3"
                   type="text"
                   placeholder="Suricata: ET SCAN..."
                   value={newEventTime}
@@ -317,8 +317,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[#00ff9daa] mb-1">Reason / Notes</label>
-                <input
+                <label htmlFor="settings-input-4" className="block text-[#00ff9daa] mb-1">Reason / Notes</label>
+                  <input id="settings-input-4"
                   type="text"
                   placeholder="Internal Scanner"
                   value={newReason}
@@ -362,7 +362,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       <td className="p-2 text-[#00ff9daa] truncate max-w-xs">{rule.eventType || '*'}</td>
                       <td className="p-2 text-[#00ff9daa]">{rule.reason}</td>
                       <td className="p-2 text-right">
-                        <button
+                        <button type="button"
                           onClick={() => handleDeleteRule(rule.id)}
                           className="px-2 py-1 rounded bg-[#ff4757]/20 border border-[#ff4757] text-[#ff4757] hover:bg-[#ff4757]/40 text-[10px] inline-flex items-center gap-1"
                         >

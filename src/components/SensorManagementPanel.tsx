@@ -93,7 +93,7 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
           >
             <Download className="h-3.5 w-3.5" /> DOWNLOAD SENSOR AGENT (.PY)
           </a>
-          <button
+          <button type="button"
             onClick={() => {
               fetchSensors();
               showToast('Refreshed sensor node list.', '🔄');
@@ -147,7 +147,7 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
               </div>
             </div>
 
-            <button
+            <button type="button"
               onClick={() => handlePushConfig(s.id, s.name)}
               className="w-full py-1.5 rounded bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] hover:bg-[#00ff9d] hover:text-[#0a0e17] transition-all font-bold flex items-center justify-center gap-1.5 text-[11px]"
             >
@@ -212,7 +212,7 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
         <div className="p-4 rounded-lg border border-[#00ff9d] bg-[#0a0e17] space-y-2">
           <div className="flex items-center justify-between font-bold text-[#00ff9d]">
             <span>mTLS CLIENT CERTIFICATE CREATED FOR SENSOR AGENT</span>
-            <button
+            <button type="button"
               onClick={() => setNewCert(null)}
               className="text-[#00ff9daa] hover:text-white text-[11px]"
             >

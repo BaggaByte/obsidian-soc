@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="bg-obsidian-950 p-4 rounded text-left w-full overflow-auto max-h-48 mb-6 border border-obsidian-800 font-mono text-xs text-red-400">
             {this.state.error?.message}
           </div>
-          <button
+          <button type="button"
             onClick={() => this.setState({ hasError: false, error: null })}
             className="flex items-center space-x-2 px-4 py-2 bg-obsidian-800 hover:bg-obsidian-700 text-white rounded-lg transition-colors border border-obsidian-700"
           >

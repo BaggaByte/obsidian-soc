@@ -140,7 +140,7 @@ falsepositives:
             Support standard <strong className="text-[#00ff9d]">Sigma rule format (YAML)</strong> for cross-platform log-based detection. Test rules against the last 24 hours of Suricata & Zeek logs to verify false positive rates before enabling.
           </p>
         </div>
-        <button
+        <button type="button"
           onClick={() => {
             fetchRules();
             showToast('Refreshed Sigma rules list.', '🔄');
@@ -174,14 +174,14 @@ falsepositives:
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
+                  <button type="button"
                     onClick={() => handleTestRule(rule.id, rule.yamlContent)}
                     disabled={isTesting}
                     className="px-2.5 py-1 rounded bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] hover:bg-[#00ff9d] hover:text-[#0a0e17] text-[10px] font-bold flex items-center gap-1 transition-all"
                   >
                     <Play className="h-3 w-3" /> TEST AGAINST 24H LOGS
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleToggleRule(rule.id)}
                     className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#0a0e17] border border-[#00ff9d33] text-[10px] font-bold"
                   >
@@ -191,7 +191,7 @@ falsepositives:
                       <span className="text-[#00ff9daa] flex items-center gap-1"><ToggleLeft className="h-4 w-4 text-[#00ff9daa]" /> DISABLED</span>
                     )}
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleDeleteRule(rule.id)}
                     className="p-1 rounded bg-[#ff4757]/20 border border-[#ff4757] text-[#ff4757] hover:bg-[#ff4757]/40 text-[10px]"
                   >
@@ -220,8 +220,8 @@ falsepositives:
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-[#00ff9daa] mb-1">Rule Title</label>
-            <input
+            <label htmlFor="sigma-input-1" className="block text-[#00ff9daa] mb-1">Rule Title</label>
+            <input id="sigma-input-1"
               type="text"
               placeholder="e.g. Cobalt Strike DNS Beaconing"
               value={title}
@@ -230,8 +230,8 @@ falsepositives:
             />
           </div>
           <div>
-            <label className="block text-[#00ff9daa] mb-1">Severity Level</label>
-            <select
+            <label htmlFor="sigma-input-2" className="block text-[#00ff9daa] mb-1">Severity Level</label>
+            <select id="sigma-input-2"
               value={level}
               onChange={(e) => setLevel(e.target.value as any)}
               className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-3 py-1.5 focus:outline-none focus:border-[#00ff9d]"
@@ -243,8 +243,8 @@ falsepositives:
             </select>
           </div>
           <div>
-            <label className="block text-[#00ff9daa] mb-1">Target Logsource</label>
-            <select
+            <label htmlFor="sigma-input-3" className="block text-[#00ff9daa] mb-1">Target Logsource</label>
+            <select id="sigma-input-3"
               value={logsource}
               onChange={(e) => setLogsource(e.target.value)}
               className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-3 py-1.5 focus:outline-none focus:border-[#00ff9d]"
@@ -259,8 +259,8 @@ falsepositives:
         </div>
 
         <div>
-          <label className="block text-[#00ff9daa] mb-1">Sigma Definition (YAML)</label>
-          <textarea
+          <label htmlFor="sigma-input-4" className="block text-[#00ff9daa] mb-1">Sigma Definition (YAML)</label>
+            <textarea id="sigma-input-4"
             rows={8}
             value={yamlContent}
             onChange={(e) => setYamlContent(e.target.value)}
@@ -293,7 +293,7 @@ falsepositives:
             <h4 className="font-bold text-[#00ff9d] uppercase text-xs flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" /> 24-HOUR LOG BACKTEST EVALUATION REPORT
             </h4>
-            <button
+            <button type="button"
               onClick={() => setTestResult(null)}
               className="text-[#00ff9daa] hover:text-white text-[11px]"
             >

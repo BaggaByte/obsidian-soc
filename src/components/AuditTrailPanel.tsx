@@ -70,7 +70,7 @@ export const AuditTrailPanel: React.FC<AuditTrailPanelProps> = ({ showToast }) =
           <span className="px-2.5 py-1 rounded bg-[#00ff9d22] text-[#00ff9d] border border-[#00ff9d44] text-[10px] font-bold flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" /> NO SOFT DELETES
           </span>
-          <button
+          <button type="button"
             onClick={() => {
               fetchAuditLogs();
               showToast('Audit trail refreshed.', '🔄');

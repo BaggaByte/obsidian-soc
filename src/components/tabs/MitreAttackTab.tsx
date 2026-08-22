@@ -70,7 +70,7 @@ export const MitreAttackTab: React.FC<MitreAttackTabProps> = React.memo( ({ data
                 key={item.technique}
                 className="rounded border border-[#00ff9d33] bg-[#1a2332]/60 overflow-hidden transition-all"
               >
-                <button
+                <button type="button"
                   onClick={() => setExpandedIndex(isExpanded ? null : idx)}
                   className="w-full p-3 flex items-center justify-between text-left hover:bg-[#1a2332] transition-colors"
                 >
@@ -113,13 +113,13 @@ export const MitreAttackTab: React.FC<MitreAttackTabProps> = React.memo( ({ data
                     </div>
 
                     <div className="pt-2 border-t border-[#00ff9d22] flex flex-wrap items-center gap-3">
-                      <button
+                      <button type="button"
                         onClick={() => showToast(`Opened Playbook for ${item.technique}`, '📘')}
                         className="text-[#00ff9d] hover:underline text-[11px] flex items-center gap-1"
                       >
                         <ExternalLink className="h-3 w-3" /> View Incident Playbook
                       </button>
-                      <button
+                      <button type="button"
                         onClick={() => showToast(`Detection rule for ${item.technique} updated.`, '⚙️')}
                         className="text-[#00ff9d] hover:underline text-[11px] flex items-center gap-1"
                       >

@@ -213,7 +213,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
               className="w-full bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] rounded pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#00ff9d]"
             />
           </div>
-          <button
+          <button type="button"
             onClick={() => fetchAlertsPage(false)}
             className="px-3 py-1.5 rounded bg-[#00ff9d22] border border-[#00ff9d] text-[#00ff9d] hover:bg-[#00ff9d33] flex items-center gap-1 font-bold"
           >
@@ -242,7 +242,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
               {ALL_SEVERITIES.map((sev) => {
                 const active = selectedSeverities.includes(sev);
                 return (
-                  <button
+                  <button type="button"
                     key={sev}
                     onClick={() => toggleSeverity(sev)}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${
@@ -270,7 +270,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
               {COMMON_MITRE.map((m) => {
                 const active = selectedMitre.includes(m.id);
                 return (
-                  <button
+                  <button type="button"
                     key={m.id}
                     onClick={() => toggleMitre(m.id)}
                     className={`px-1.5 py-0.5 rounded text-[10px] border transition-all ${
@@ -318,7 +318,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
                 className="w-full bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#00ff9d]"
               />
               {cidrSubnet && (
-                <button
+                <button type="button"
                   onClick={() => setCidrSubnet('')}
                   className="text-gray-500 hover:text-red-400 font-bold px-1"
                 >
@@ -448,7 +448,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
                     </td>
                     <td className="p-2 text-[#00ff9daa] truncate max-w-xs">{a.description}</td>
                     <td className="p-2 text-right">
-                      <button
+                      <button type="button"
                         title="Add Suppression Rule"
                         onClick={() => handleAddSuppressionRule(a)}
                         className="px-2 py-0.5 rounded border border-[#00ff9d44] text-[#00ff9d] hover:bg-[#00ff9d22] text-[10px] inline-flex items-center gap-1"
@@ -473,7 +473,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
       {/* Pagination Controls & Bulk Actions */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
         <div className="flex items-center gap-2">
-          <button
+          <button type="button"
             onClick={handleBulkAcknowledge}
             disabled={selectedIds.length === 0}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-bold transition-all ${
@@ -485,7 +485,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Acknowledge Selected ({selectedIds.length})</span>
           </button>
-          <button
+          <button type="button"
             onClick={handleCreateTicket}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#00ff9d66] bg-[#1a2332] text-[#00ff9d] hover:border-[#00ff9d] text-xs font-bold transition-all"
           >
@@ -508,7 +508,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
             Loaded {displayedAlerts.length} of {totalFilteredCount} items
           </span>
           {hasMore && (
-            <button
+            <button type="button"
               onClick={handleLoadMore}
               disabled={isLoading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#00ff9d] text-[#0a0e17] font-bold hover:bg-[#00ff9d]/80 transition-all text-xs shadow-[0_0_10px_rgba(0,255,157,0.2)]"
