@@ -1,25 +1,16 @@
 import React, { useState } from 'react';
 import { 
-  SlidersHorizontal, 
-  Globe2, 
-  Globe,
-  Target, 
-  ShieldAlert, 
-  Zap, 
-  Play, 
-  FileSpreadsheet, 
-  FileText,
-  BellRing, 
-  Bell,
-  RefreshCw, 
-  Settings, 
   LayoutDashboard, 
   Search, 
-  FileSearch,
-  CheckCircle2,
-  Sliders,
-  Filter,
-  AlertTriangle
+  Settings, 
+  Play, 
+  Filter, 
+  ShieldAlert, 
+  Zap, 
+  Layers, 
+  Radio, 
+  Terminal,
+  Globe
 } from 'lucide-react';
 import { SystemSettings, ScanResult } from '../types';
 import { SecurityPostureWidget } from './SecurityPostureWidget';
@@ -39,7 +30,7 @@ interface SidebarProps {
   activeRole?: 'admin' | 'analyst' | 'viewer';
 }
 
-export const Sidebar: React.FC<SidebarProps> = React.memo( ({
+export const Sidebar: React.FC<SidebarProps> = React.memo(({
   currentView,
   setCurrentView,
   settings,
@@ -62,7 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
     'MISP Community',
     'Internal IOC DB',
     'VirusTotal API',
-    'Custom Feeds'
+    'AbuseIPDB Feed'
   ];
 
   const handleToggleFeed = (feed: string) => {
@@ -82,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
 
   const handleRunScan = () => {
     setIsScanning(true);
-    showToast(`Executing ${scanProfile} on ${targetIp}...`);
+    showToast(`Launching ${scanProfile} on ${targetIp}...`, '📡');
     setTimeout(() => {
       onLaunchScan(targetIp, scanProfile);
       setIsScanning(false);
@@ -90,240 +81,147 @@ export const Sidebar: React.FC<SidebarProps> = React.memo( ({
   };
 
   return (
-    <aside className="w-full lg:w-72 border-r border-[#00ff9d33] bg-[#0d1117] p-4 text-xs font-mono space-y-5">
-      {/* Navigation Shortcuts - Glow reserved strictly for active navigation tab */}
-      <div className="space-y-1.5">
-        <div className="text-[10px] tracking-widest text-[#00ff9daa] uppercase font-bold border-b border-[#00ff9d22] pb-1 flex items-center gap-1">
-          <LayoutDashboard className="h-3 w-3 text-[#00ff9d]" /> NAVIGATION
+    <aside className="w-full lg:w-64 xl:w-72 border-r border-slate-800 bg-[#0f172a] p-3.5 text-xs space-y-4 shrink-0">
+      {/* Primary Navigation */}
+      <div className="space-y-1">
+        <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1 flex items-center gap-1.5">
+          <LayoutDashboard className="h-3.5 w-3.5 text-blue-400" /> Views
         </div>
-        <button type="button"
+        <button
+          type="button"
           onClick={() => setCurrentView('command_center')}
-          className={`w-full flex items-center gap-2 px-3 py-2 rounded transition-all border text-xs font-bold ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md font-medium text-xs transition-colors ${
             currentView === 'command_center'
-              ? 'bg-[#1a2332] border-[#00ff9d] text-[#00ff9d] shadow-[0_0_12px_rgba(0,255,157,0.4)]'
-              : 'border-[#00ff9d22] text-[#00ff9daa] hover:text-[#00ff9d] hover:border-[#00ff9d66]'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
-          <LayoutDashboard className="h-4 w-4" />
-          <span>COMMAND CENTER</span>
+          <LayoutDashboard className="h-4 w-4 shrink-0" />
+          <span>Security Operations</span>
         </button>
-        <button type="button"
+        <button
+          type="button"
           onClick={() => setCurrentView('scan_results')}
-          className={`w-full flex items-center gap-2 px-3 py-2 rounded transition-all border text-xs font-bold ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md font-medium text-xs transition-colors ${
             currentView === 'scan_results'
-              ? 'bg-[#1a2332] border-[#00ff9d] text-[#00ff9d] shadow-[0_0_12px_rgba(0,255,157,0.4)]'
-              : 'border-[#00ff9d22] text-[#00ff9daa] hover:text-[#00ff9d] hover:border-[#00ff9d66]'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
-          <Search className="h-4 w-4" />
-          <span>SCAN ANALYSIS</span>
+          <Search className="h-4 w-4 shrink-0" />
+          <span>Port Reconnaissance</span>
         </button>
-        <button type="button"
+        <button
+          type="button"
           onClick={() => setCurrentView('settings')}
-          className={`w-full flex items-center gap-2 px-3 py-2 rounded transition-all border text-xs font-bold ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md font-medium text-xs transition-colors ${
             currentView === 'settings'
-              ? 'bg-[#1a2332] border-[#00ff9d] text-[#00ff9d] shadow-[0_0_12px_rgba(0,255,157,0.4)]'
-              : 'border-[#00ff9d22] text-[#00ff9daa] hover:text-[#00ff9d] hover:border-[#00ff9d66]'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
-          <Settings className="h-4 w-4" />
-          <span>SYSTEM SETTINGS</span>
+          <Settings className="h-4 w-4 shrink-0" />
+          <span>System Settings</span>
         </button>
       </div>
 
-      {/* Platform Security Posture Self-Status Widget */}
+      {/* Platform Security Posture Status Widget */}
       <SecurityPostureWidget connectionState={connectionState} activeRole={activeRole} />
 
-      {/* Section Header */}
-      <div className="text-[#00ff9d] font-bold text-xs tracking-wider border-b border-[#00ff9d33] pb-1.5 uppercase flex items-center gap-1.5">
-        <SlidersHorizontal className="h-4 w-4 text-[#00ff9d]" /> OPERATIONS CONTROL
-      </div>
-
-      {/* Telemetry & Analysis Config */}
-      <div className="rounded border border-[#00ff9d33] bg-[#1a2332]/60 p-3 space-y-3">
-        <div className="text-[#00ff9d] font-semibold flex items-center gap-1.5">
-          <Sliders className="h-3.5 w-3.5" /> Telemetry Polling
+      {/* Quick Port Reconnaissance Scan */}
+      <div className="rounded-lg border border-slate-800 bg-[#0b0f19] p-3 space-y-2.5">
+        <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
+          <Terminal className="h-3.5 w-3.5 text-sky-400" /> Host Reconnaissance
         </div>
-        <div>
-          <div className="flex justify-between text-[#00ff9daa] text-[11px] mb-1">
-            <span>Interval (sec)</span>
-            <span className="text-[#00ff9d] font-bold">{settings.pollingInterval}s</span>
-          </div>
-          <input
-            type="range"
-            min="1"
-            max="30"
-            value={settings.pollingInterval}
-            onChange={(e) => setSettings({ ...settings, pollingInterval: Number(e.target.value) })}
-            className="w-full accent-[#00ff9d] bg-[#0a0e17] cursor-pointer"
-          />
-        </div>
-        <div>
-          <label htmlFor="sidebar-input-1" className="text-[#00ff9daa] text-[11px] block mb-1">Analysis Window</label>
-          <select id="sidebar-input-1" className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 focus:outline-none focus:border-[#00ff9d]">
-            <option>Last Hour</option>
-            <option>Last 6 Hours</option>
-            <option>Last 24 Hours</option>
-            <option>Custom</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Threat Intel Feeds */}
-      <div className="rounded border border-[#00ff9d33] bg-[#1a2332]/60 p-3 space-y-3">
-        <div className="text-[#00ff9d] font-semibold flex items-center gap-1.5">
-          <Globe className="h-3.5 w-3.5" /> Threat Intel Feeds
-        </div>
-        <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-          {availableFeeds.map((feed) => {
-            const active = settings.activeIntelFeeds.includes(feed);
-            return (
-              <label
-                key={feed}
-                onClick={() => handleToggleFeed(feed)}
-                className="flex items-center gap-2 cursor-pointer text-[#00ff9daa] hover:text-[#00ff9d] text-[11px]"
-              >
-                <input
-                  type="checkbox"
-                  checked={active}
-                  onChange={() => {}}
-                  className="accent-[#00ff9d]"
-                />
-                <span>{feed}</span>
-              </label>
-            );
-          })}
-        </div>
-        <div className="flex items-center justify-between pt-1 border-t border-[#00ff9d22]">
-          <span className="text-[#00ff9daa] text-[11px]">Auto-correlate IOCs</span>
-          <button type="button"
-            onClick={() => setSettings({ ...settings, autoCorrelateIocs: !settings.autoCorrelateIocs })}
-            className={`w-9 h-5 rounded-full transition-colors relative ${
-              settings.autoCorrelateIocs ? 'bg-[#00ff9d]' : 'bg-[#1a2332] border border-[#00ff9d33]'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-[#0a0e17] transition-transform ${
-                settings.autoCorrelateIocs ? 'transform translate-x-4' : ''
-              }`}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* Active Reconnaissance Scanner */}
-      <div className="rounded border border-[#00ff9d33] bg-[#1a2332]/60 p-3 space-y-3">
-        <div className="text-[#00ff9d] font-semibold flex items-center gap-1.5">
-          <Target className="h-3.5 w-3.5" /> Active Reconnaissance
-        </div>
-        <div>
-          <label className="text-[#00ff9daa] text-[11px] block mb-1">Target IP / CIDR</label>
+        <div className="space-y-1">
+          <label className="text-[10px] text-slate-400 uppercase font-medium">Target IP / CIDR</label>
           <input
             type="text"
             value={targetIp}
             onChange={(e) => setTargetIp(e.target.value)}
-            className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#00ff9d]"
+            placeholder="192.168.1.1"
+            className="w-full rounded bg-slate-900 border border-slate-700 px-2.5 py-1.5 font-mono text-xs text-slate-200 focus:outline-none focus:border-blue-500"
           />
         </div>
-        <div>
-          <label htmlFor="sidebar-input-2" className="text-[#00ff9daa] text-[11px] block mb-1">Scan Profile</label>
-          <select id="sidebar-input-2"
+        <div className="space-y-1">
+          <label className="text-[10px] text-slate-400 uppercase font-medium">Scan Profile</label>
+          <select
             value={scanProfile}
             onChange={(e) => setScanProfile(e.target.value)}
-            className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#00ff9d]"
+            className="w-full rounded bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
           >
-            <option>Quick TCP</option>
-            <option>Full SYN</option>
-            <option>Service Detection</option>
-            <option>Vulnerability Scan</option>
+            <option value="Quick TCP">Quick TCP Top 100</option>
+            <option value="Full SYN Scan">SYN Stealth Scan (-sS)</option>
+            <option value="Version & Service Probe">Service & Version (-sV)</option>
+            <option value="Vulnerability Scan">NSE Vuln Scripts (-sC)</option>
           </select>
         </div>
-
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button type="button"
-            onClick={handleRunScan}
-            disabled={isScanning}
-            className="flex items-center justify-center gap-1 bg-[#1a2332] border border-[#00ff9d66] hover:border-[#00ff9d] hover:shadow-[0_0_12px_rgba(0,255,157,0.4)] text-[#00ff9d] py-1.5 rounded transition-all font-bold text-[11px]"
-          >
-            <Play className={`h-3 w-3 ${isScanning ? 'animate-spin' : ''}`} />
-            <span>{isScanning ? 'SCANNING...' : 'LAUNCH'}</span>
-          </button>
-          <button type="button"
-            onClick={() => setCurrentView('scan_results')}
-            disabled={!scanResults}
-            className={`flex items-center justify-center gap-1 border py-1.5 rounded transition-all font-bold text-[11px] ${
-              scanResults
-                ? 'bg-[#1a2332] border-[#00ff9d66] text-[#00ff9d] hover:border-[#00ff9d]'
-                : 'border-gray-800 text-gray-600 cursor-not-allowed'
-            }`}
-          >
-            <FileText className="h-3 w-3" />
-            <span>RESULTS</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Alert Operations */}
-      <div className="rounded border border-[#00ff9d33] bg-[#1a2332]/60 p-3 space-y-3">
-        <div className="text-[#00ff9d] font-semibold flex items-center gap-1.5">
-          <AlertTriangle className="h-3.5 w-3.5" /> Alert Operations
-        </div>
-        <div>
-          <span className="text-[#00ff9daa] text-[11px] block mb-1">Filter by Severity</span>
-          <div className="flex flex-wrap gap-1">
-            {['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((s) => {
-              const active = severityFilter.includes(s);
-              return (
-                <button type="button"
-                  key={s}
-                  onClick={() => handleToggleSeverity(s)}
-                  className={`px-2 py-0.5 text-[10px] rounded border transition-all ${
-                    active
-                      ? 'bg-[#00ff9d22] border-[#00ff9d] text-[#00ff9d]'
-                      : 'border-[#00ff9d22] text-[#00ff9daa] hover:text-[#00ff9d]'
-                  }`}
-                >
-                  {s}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <button type="button"
-          onClick={() => {
-            onRefreshThreatFeed();
-            showToast('Threat feed cache refreshed.', '🔄');
-          }}
-          className="w-full flex items-center justify-center gap-1.5 bg-[#0a0e17] border border-[#00ff9d33] hover:border-[#00ff9d] text-[#00ff9d] py-1.5 rounded transition-all"
+        <button
+          type="button"
+          onClick={handleRunScan}
+          disabled={isScanning}
+          className="w-full flex items-center justify-center gap-1.5 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-1.5 text-xs transition-colors"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Refresh Threat Feed</span>
+          <Play className="h-3.5 w-3.5 fill-current" />
+          {isScanning ? 'Probing Target...' : 'Execute Probe'}
         </button>
       </div>
 
-      {/* Quick Actions */}
-      <div className="space-y-2">
-        <div className="text-[#00ff9d] font-semibold flex items-center gap-1.5">
-          <Zap className="h-3.5 w-3.5" /> Quick Actions
+      {/* Intelligence Feeds */}
+      <div className="rounded-lg border border-slate-800 bg-[#0b0f19] p-3 space-y-2">
+        <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
+          <Globe className="h-3.5 w-3.5 text-emerald-400" /> Active Intel Feeds
         </div>
-        <button type="button"
-          onClick={() => {
-            const fileName = `SOC_Report_${new Date().toISOString().replace(/[-:T.]/g, '').substring(0, 12)}.pdf`;
-            showToast(`Report generated: ${fileName}`, '📤');
-          }}
-          className="w-full text-left bg-[#1a2332] border border-[#00ff9d33] hover:border-[#00ff9d] hover:shadow-[0_0_10px_rgba(0,255,157,0.2)] text-[#00ff9d] px-3 py-1.5 rounded transition-all flex items-center gap-2"
-        >
-          <FileText className="h-3.5 w-3.5" />
-          <span>Export Incident Report</span>
-        </button>
-        <button type="button"
-          onClick={() => showToast('Test alert dispatched to on-call team!', '🔔')}
-          className="w-full text-left bg-[#1a2332] border border-[#00ff9d33] hover:border-[#00ff9d] hover:shadow-[0_0_10px_rgba(0,255,157,0.2)] text-[#00ff9d] px-3 py-1.5 rounded transition-all flex items-center gap-2"
-        >
-          <Bell className="h-3.5 w-3.5" />
-          <span>Test Alert System</span>
-        </button>
+        <div className="space-y-1">
+          {availableFeeds.map((feed) => {
+            const isChecked = settings.activeIntelFeeds.includes(feed);
+            return (
+              <label
+                key={feed}
+                className="flex items-center justify-between p-1.5 rounded hover:bg-slate-900/60 cursor-pointer text-[11px] text-slate-300"
+              >
+                <span>{feed}</span>
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onChange={() => handleToggleFeed(feed)}
+                  className="rounded border-slate-700 bg-slate-900 text-blue-600 focus:ring-0"
+                />
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Severity Filter */}
+      <div className="rounded-lg border border-slate-800 bg-[#0b0f19] p-3 space-y-2">
+        <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
+          <Filter className="h-3.5 w-3.5 text-amber-400" /> Severity Triage
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {[
+            { id: 'CRITICAL', label: 'Critical', color: 'text-rose-400 border-rose-800/60 bg-rose-950/40' },
+            { id: 'HIGH', label: 'High', color: 'text-orange-400 border-orange-800/60 bg-orange-950/40' },
+            { id: 'MEDIUM', label: 'Medium', color: 'text-amber-400 border-amber-800/60 bg-amber-950/40' },
+            { id: 'LOW', label: 'Low', color: 'text-sky-400 border-sky-800/60 bg-sky-950/40' }
+          ].map((sev) => {
+            const active = severityFilter.includes(sev.id);
+            return (
+              <button
+                type="button"
+                key={sev.id}
+                onClick={() => handleToggleSeverity(sev.id)}
+                className={`px-2 py-1 rounded text-[11px] font-medium border text-center transition-colors ${
+                  active
+                    ? sev.color
+                    : 'border-slate-800 bg-slate-900/50 text-slate-500 hover:text-slate-300'
+                }`}
+              >
+                {sev.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </aside>
   );

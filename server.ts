@@ -14,7 +14,7 @@ import si from 'systeminformation';
 import { exec, spawn } from 'child_process';
 import { createServer as createViteServer } from 'vite';
 import pino from 'pino';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 
 dotenv.config();
 
@@ -48,24 +48,29 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
 // =========================================================
-// SECURITY MIDDLEWARE
+// SECURITY MIDDLEWARE (Iframe & Preview Compatible)
 // =========================================================
 app.use(helmet({
+  frameguard: false, // Allows iframe embedding for AI Studio preview
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
-      connectSrc: ["'self'", "ws:", "wss:"],
-      imgSrc: ["'self'", "data:", "https:"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      defaultSrc: ["'self'", '*'],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", '*'],
+      connectSrc: ["'self'", 'ws:', 'wss:', '*'],
+      imgSrc: ["'self'", 'data:', 'https:', 'blob:', '*'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', '*'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:', '*'],
+      frameAncestors: ['*'],
     },
   },
 }));
 
 app.use(cors({
-  origin: process.env.ALLOWED_ORIGIN || 'http://localhost:3000',
+  origin: true,
   credentials: true,
-  methods: ['GET', 'POST', 'DELETE', 'PATCH', 'PUT'],
+  methods: ['GET', 'POST', 'DELETE', 'PATCH', 'PUT', 'OPTIONS'],
 }));
 
 app.use(express.json({ limit: '1mb' }));
@@ -1514,7 +1519,7 @@ app.post('/api/auth/login', loginRateLimiter, async (req: any, res: any) => {
 
   try {
     // Fetch user from Prisma (DB) — no plaintext comparison
-    const { prisma } = await import('./src/server/services/prisma.js');
+    const { prisma } = await import('./src/server/services/prisma');
     const user = await prisma.user.findFirst({
       where: { username: String(username).toLowerCase() }
     });

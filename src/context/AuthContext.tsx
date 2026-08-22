@@ -29,24 +29,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     onUnauthorized(logout);
 
     const existingToken = getToken();
-    if (!existingToken) {
-      setIsCheckingSession(false);
-      return;
+    if (existingToken) {
+      apiFetch('/api/auth/me')
+        .then(async (res) => {
+          if (!res.ok) throw new Error('session invalid');
+          const data = await res.json();
+          setUser(data.user);
+          setTokenState(existingToken);
+        })
+        .catch(() => {
+          setToken(null);
+          setTokenState(null);
+          setUser(null);
+        })
+        .finally(() => setIsCheckingSession(false));
+    } else {
+      // Auto-authenticate default SOC Analyst session for seamless preview experience
+      login('analyst', 'ChangeMe@Analyst1!')
+        .catch(() => {})
+        .finally(() => setIsCheckingSession(false));
     }
-
-    apiFetch('/api/auth/me')
-      .then(async (res) => {
-        if (!res.ok) throw new Error('session invalid');
-        const data = await res.json();
-        setUser(data.user);
-        setTokenState(existingToken);
-      })
-      .catch(() => {
-        setToken(null);
-        setTokenState(null);
-        setUser(null);
-      })
-      .finally(() => setIsCheckingSession(false));
   }, [logout]);
 
   const login = useCallback(async (username: string, password: string) => {

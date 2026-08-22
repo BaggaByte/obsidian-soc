@@ -1,5 +1,5 @@
 import { prisma } from '../src/server/services/prisma';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 
 const SALT_ROUNDS = 12;
 

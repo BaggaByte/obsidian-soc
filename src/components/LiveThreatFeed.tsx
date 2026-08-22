@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Alert, SeverityLevel } from '../types';
-import { ShieldAlert, Search, RefreshCw, CheckCircle2, Ticket, Filter, Layers, Clock, Globe, ArrowDown, Sparkles } from 'lucide-react';
+import { ShieldAlert, Search, RefreshCw, CheckCircle2, Ticket, Filter, Layers, Clock, ArrowDown, Sparkles, Shield, X, ShieldBan } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
 
 interface LiveThreatFeedProps {
@@ -19,7 +19,7 @@ const COMMON_MITRE = [
   { id: 'T1059', name: 'Command & Script' }
 ];
 
-export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
+export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo(({
   alerts: initialAlertsProp,
   onAcknowledgeAlerts,
   showToast
@@ -31,6 +31,9 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
   const [timeRange, setTimeRange] = useState<string>('all');
   const [cidrSubnet, setCidrSubnet] = useState<string>('');
   
+  // Selected alert for detailed investigation modal
+  const [investigatingAlert, setInvestigatingAlert] = useState<Alert | null>(null);
+
   // Cursor Pagination State
   const [displayedAlerts, setDisplayedAlerts] = useState<Alert[]>([]);
   const [nextCursor, setNextCursor] = useState<{ cursorTimestamp: string; cursorId: string } | null>(null);
@@ -69,7 +72,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
     setIsLoading(true);
     try {
       const params = new URLSearchParams();
-      params.set('limit', '8');
+      params.set('limit', '10');
       if (searchQuery) params.set('q', searchQuery);
       if (selectedSeverities.length < ALL_SEVERITIES.length) {
         params.set('severities', selectedSeverities.join(','));
@@ -100,18 +103,16 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
         setHasMore(data.hasMore);
         setTotalFilteredCount(data.totalCount || data.items.length);
       } else {
-        // Fallback to local prop
         setDisplayedAlerts(initialAlertsProp);
       }
     } catch (e) {
-      console.warn('API fetch failed, falling back to local state:', e);
+      console.warn('API fetch fallback to local state:', e);
       setDisplayedAlerts(initialAlertsProp);
     } finally {
       setIsLoading(false);
     }
   }, [searchQuery, selectedSeverities, selectedMitre, timeRange, cidrSubnet, initialAlertsProp]);
 
-  // Initial load and filter change trigger
   useEffect(() => {
     fetchAlertsPage(false);
   }, [fetchAlertsPage]);
@@ -151,15 +152,16 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
   const handleBulkAcknowledge = () => {
     if (selectedIds.length === 0) return;
     onAcknowledgeAlerts(selectedIds);
-    showToast(`${selectedIds.length} alert(s) acknowledged and logged.`, '✅');
+    showToast(`${selectedIds.length} alert(s) marked as acknowledged.`, '✅');
     setSelectedIds([]);
   };
 
   const handleCreateTicket = () => {
+    const incId = `INC-${Date.now().toString().slice(-6)}`;
     if (selectedIds.length === 0) {
-      showToast('Incident ticket created: INC-' + Date.now().toString().slice(-6), '🎫');
+      showToast(`Incident ticket created: ${incId}`, '🎫');
     } else {
-      showToast(`Incident ticket created for ${selectedIds.length} selected alert(s): INC-${Date.now().toString().slice(-6)}`, '🎫');
+      showToast(`Created ticket ${incId} for ${selectedIds.length} alert(s)`, '🎫');
       setSelectedIds([]);
     }
   };
@@ -173,49 +175,81 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
           sourceIp: alert.sourceIp,
           signatureId: alert.signatureId,
           eventType: alert.eventType,
-          reason: `Analyst suppression rule for ${alert.eventType}`
+          reason: `Suppression rule for ${alert.eventType}`
         })
       });
-      showToast(`Suppression rule active for IP ${alert.sourceIp}`, '🛡️');
+      showToast(`Suppression rule added for ${alert.sourceIp}`, '🛡️');
       fetchAlertsPage(false);
     } catch (e) {
-      showToast(`Added suppression rule for IP ${alert.sourceIp}`, '🛡️');
+      showToast(`Suppression rule added for ${alert.sourceIp}`, '🛡️');
     }
   };
 
-  const getVisualIndicator = (sev: SeverityLevel) => {
+  const getSeverityBadge = (sev: SeverityLevel) => {
     switch (sev) {
-      case 'CRITICAL': return '🔴';
-      case 'HIGH': return '🟠';
-      case 'MEDIUM': return '🟡';
-      case 'LOW': return '🔵';
-      default: return '⚪';
+      case 'CRITICAL':
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/30">
+            CRITICAL
+          </span>
+        );
+      case 'HIGH':
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/30">
+            HIGH
+          </span>
+        );
+      case 'MEDIUM':
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            MEDIUM
+          </span>
+        );
+      case 'LOW':
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/30">
+            LOW
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">
+            INFO
+          </span>
+        );
     }
   };
 
   return (
-    <div className="border-t border-[#00ff9d33] bg-[#0a0e17] p-4 font-mono text-xs space-y-4">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#00ff9d22] pb-3">
-        <h2 className="text-sm font-bold uppercase text-[#00ff9d] tracking-wider flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-[#ff4757] animate-pulse" /> 🚨 LIVE THREAT FEED & SEARCH ENGINE
-        </h2>
+    <div className="border-t border-slate-800 bg-[#0f172a] p-4 text-xs space-y-4">
+      {/* Header & FTS Search */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="flex items-center gap-2.5">
+          <ShieldAlert className="h-5 w-5 text-rose-400" />
+          <div>
+            <h2 className="text-sm font-semibold text-white tracking-tight">
+              Threat Ingestion Feed & Event Stream
+            </h2>
+            <p className="text-[11px] text-slate-400">Real-time Suricata IDS logs, deduplicated & enriched</p>
+          </div>
+        </div>
 
-        {/* FTS Search Bar */}
-        <div className="flex items-center gap-2 flex-1 max-w-lg">
+        {/* Search Bar */}
+        <div className="flex items-center gap-2 flex-1 max-w-md">
           <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-[#00ff9daa]" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
               type="text"
-              placeholder="🔍 FTS Search (e.g. CobaltStrike, 185.220, SQLi, Log4j)..."
+              placeholder="Search signatures, IP addresses, MITRE IDs..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] rounded pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#00ff9d]"
+              className="w-full bg-[#0b0f19] border border-slate-700 text-slate-200 rounded-md pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-blue-500"
             />
           </div>
-          <button type="button"
+          <button
+            type="button"
             onClick={() => fetchAlertsPage(false)}
-            className="px-3 py-1.5 rounded bg-[#00ff9d22] border border-[#00ff9d] text-[#00ff9d] hover:bg-[#00ff9d33] flex items-center gap-1 font-bold"
+            className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 text-xs font-medium transition-colors"
           >
             <RefreshCw className={`h-3 w-3 ${isLoading ? 'animate-spin' : ''}`} />
             Query
@@ -223,35 +257,39 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
         </div>
       </div>
 
-      {/* Multi-Select Filters Panel */}
-      <div className="bg-[#0f1419] border border-[#00ff9d22] rounded p-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#00ff9daa] border-b border-[#00ff9d11] pb-2">
-          <span className="font-bold text-[#00ff9d] flex items-center gap-1">
-            <Filter className="h-3.5 w-3.5" /> MULTI-SELECT FILTERS & CIDR SUBNET
-          </span>
-          <span>Matching Records: <strong className="text-white">{totalFilteredCount}</strong></span>
+      {/* Filter Controls Bar */}
+      <div className="bg-[#0b0f19] border border-slate-800 rounded-lg p-3 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 border-b border-slate-800 pb-2">
+          <div className="flex items-center gap-1.5 font-medium text-slate-300">
+            <Filter className="h-3.5 w-3.5 text-blue-400" /> Filter Criteria
+          </div>
+          <div className="text-[11px]">
+            Matching Events: <strong className="text-white font-mono">{totalFilteredCount}</strong>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Multi-Select Severity */}
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          {/* Severity Filters */}
           <div className="space-y-1">
-            <label className="text-[#00ff9daa] text-[10px] uppercase font-bold flex items-center gap-1">
-              <Layers className="h-3 w-3 text-[#00ff9d]" /> Severity Level
-            </label>
+            <label className="text-slate-400 text-[11px] uppercase font-semibold">Severity</label>
             <div className="flex flex-wrap gap-1">
               {ALL_SEVERITIES.map((sev) => {
                 const active = selectedSeverities.includes(sev);
                 return (
-                  <button type="button"
+                  <button
+                    type="button"
                     key={sev}
                     onClick={() => toggleSeverity(sev)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors ${
                       active
-                        ? sev === 'CRITICAL' ? 'bg-[#ff4757] text-white border-[#ff4757]' :
-                          sev === 'HIGH' ? 'bg-[#ffa502] text-black border-[#ffa502]' :
-                          sev === 'MEDIUM' ? 'bg-[#1e90ff] text-white border-[#1e90ff]' :
-                          'bg-[#00ff9d] text-black border-[#00ff9d]'
-                        : 'bg-[#1a2332]/50 border-gray-800 text-gray-500 hover:text-gray-300'
+                        ? sev === 'CRITICAL'
+                          ? 'bg-rose-500/10 text-rose-300 border-rose-500/40'
+                          : sev === 'HIGH'
+                          ? 'bg-orange-500/10 text-orange-300 border-orange-500/40'
+                          : sev === 'MEDIUM'
+                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/40'
+                          : 'bg-sky-500/10 text-sky-300 border-sky-500/40'
+                        : 'bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300'
                     }`}
                   >
                     {sev}
@@ -261,22 +299,21 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
             </div>
           </div>
 
-          {/* Multi-Select MITRE Tactics */}
+          {/* MITRE Filters */}
           <div className="space-y-1">
-            <label className="text-[#00ff9daa] text-[10px] uppercase font-bold flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-[#ffa502]" /> MITRE Attack ID
-            </label>
-            <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
+            <label className="text-slate-400 text-[11px] uppercase font-semibold">MITRE Technique</label>
+            <div className="flex flex-wrap gap-1 max-h-14 overflow-y-auto">
               {COMMON_MITRE.map((m) => {
                 const active = selectedMitre.includes(m.id);
                 return (
-                  <button type="button"
+                  <button
+                    type="button"
                     key={m.id}
                     onClick={() => toggleMitre(m.id)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] border transition-all ${
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-mono border transition-colors ${
                       active
-                        ? 'bg-[#ffa502]/20 border-[#ffa502] text-[#ffa502] font-bold'
-                        : 'bg-[#1a2332]/50 border-gray-800 text-gray-500 hover:text-gray-300'
+                        ? 'bg-blue-950/60 text-blue-300 border-blue-600'
+                        : 'bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300'
                     }`}
                   >
                     {m.id}
@@ -286,17 +323,15 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
             </div>
           </div>
 
-          {/* Time Range Filter */}
+          {/* Time Window */}
           <div className="space-y-1">
-            <label className="text-[#00ff9daa] text-[10px] uppercase font-bold flex items-center gap-1">
-              <Clock className="h-3 w-3 text-[#1e90ff]" /> Time Window
-            </label>
+            <label className="text-slate-400 text-[11px] uppercase font-semibold">Time Window</label>
             <select
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="w-full bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#00ff9d]"
+              className="w-full bg-slate-900 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs focus:outline-none focus:border-blue-500"
             >
-              <option value="all">All Time (Historical)</option>
+              <option value="all">All Available Records</option>
               <option value="1h">Past 1 Hour</option>
               <option value="6h">Past 6 Hours</option>
               <option value="24h">Past 24 Hours</option>
@@ -306,219 +341,249 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = React.memo( ({
 
           {/* CIDR Subnet Filter */}
           <div className="space-y-1">
-            <label className="text-[#00ff9daa] text-[10px] uppercase font-bold flex items-center gap-1">
-              <Globe className="h-3 w-3 text-[#00ff9d]" /> IP Subnet (CIDR)
-            </label>
-            <div className="flex items-center gap-1">
-              <input
-                type="text"
-                placeholder="e.g. 185.220.101.0/24 or 10.0.0.0/16"
-                value={cidrSubnet}
-                onChange={(e) => setCidrSubnet(e.target.value)}
-                className="w-full bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] rounded px-2 py-1 text-xs focus:outline-none focus:border-[#00ff9d]"
-              />
-              {cidrSubnet && (
-                <button type="button"
-                  onClick={() => setCidrSubnet('')}
-                  className="text-gray-500 hover:text-red-400 font-bold px-1"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
+            <label className="text-slate-400 text-[11px] uppercase font-semibold">Subnet (CIDR)</label>
+            <input
+              type="text"
+              placeholder="e.g. 185.220.0.0/16"
+              value={cidrSubnet}
+              onChange={(e) => setCidrSubnet(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-700 text-slate-200 rounded px-2 py-1 font-mono text-xs focus:outline-none focus:border-blue-500"
+            />
           </div>
-        </div>
-
-        {/* Threat Intel Redis Cache & Token Bucket Resiliency Status Bar */}
-        <div className="mt-3 pt-2 border-t border-[#00ff9d11] flex flex-wrap items-center justify-between text-[10px] text-[#00ff9daa] gap-2">
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-[#00ff9d] font-bold flex items-center gap-1">
-              ⚡ THREAT INTEL ENGINE:
-            </span>
-            <span className="bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-              Redis Cache (24h TTL): <strong className="text-[#00ff9d]">{intelStats?.cache.activeCachedIps ?? 0} IPs Cached</strong> (Hits: {intelStats?.cache.hitCount ?? 0})
-            </span>
-            <span className="bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-              Token Bucket Limit: <strong className="text-[#ffa502]">{intelStats?.tokenBucket.availableTokens ?? 25}/{intelStats?.tokenBucket.capacity ?? 25} Tokens</strong>
-            </span>
-            <span className="bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-              Pending Retry Queue: <strong className="text-[#1e90ff]">{intelStats?.pendingQueueCount ?? 0} Alerts</strong> (5m Worker)
-            </span>
-          </div>
-          <span className="text-gray-400 font-mono flex items-center gap-1">
-            <ShieldAlert className="h-3 w-3 text-[#00ff9d]" /> Offline Mode: Active (Zero-Crash Fallback)
-          </span>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded border border-[#00ff9d33] bg-[#0f1419]">
-        <table className="w-full text-left">
+      {/* Batch Action Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleSelectAll}
+            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium"
+          >
+            {selectedIds.length === displayedAlerts.length && displayedAlerts.length > 0
+              ? 'Deselect All'
+              : 'Select Page'}
+          </button>
+          {selectedIds.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={handleBulkAcknowledge}
+                className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Acknowledge ({selectedIds.length})
+              </button>
+              <button
+                type="button"
+                onClick={handleCreateTicket}
+                className="flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs"
+              >
+                <Ticket className="h-3.5 w-3.5" />
+                Escalate Ticket ({selectedIds.length})
+              </button>
+            </>
+          )}
+        </div>
+
+        {intelStats && (
+          <div className="hidden md:flex items-center gap-3 text-[11px] text-slate-400 font-mono">
+            <span>Cache IPs: <strong className="text-slate-200">{intelStats.cache.activeCachedIps}</strong></span>
+            <span>Hits: <strong className="text-emerald-400">{intelStats.cache.hitCount}</strong></span>
+            <span>Rate Limit Tokens: <strong className="text-sky-400">{intelStats.tokenBucket.availableTokens}/{intelStats.tokenBucket.capacity}</strong></span>
+          </div>
+        )}
+      </div>
+
+      {/* Alerts Table */}
+      <div className="overflow-x-auto rounded-lg border border-slate-800 bg-[#0b0f19]">
+        <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#00ff9d44] bg-[#1a2332] text-[#00ff9d]">
-              <th className="p-2 w-8">
+            <tr className="border-b border-slate-800 bg-slate-900/90 text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
+              <th className="p-2.5 w-8">
                 <input
                   type="checkbox"
-                  checked={selectedIds.length === displayedAlerts.length && displayedAlerts.length > 0}
+                  checked={selectedIds.length > 0 && selectedIds.length === displayedAlerts.length}
                   onChange={handleToggleSelectAll}
-                  className="accent-[#00ff9d]"
+                  className="rounded border-slate-700 bg-slate-800 text-blue-600 focus:ring-0"
                 />
               </th>
-              <th className="p-2 w-6">•</th>
-              <th className="p-2">TIME</th>
-              <th className="p-2">SEV</th>
-              <th className="p-2 text-center">COUNT</th>
-              <th className="p-2">EVENT TYPE</th>
-              <th className="p-2">SOURCE IP</th>
-              <th className="p-2">DEST IP</th>
-              <th className="p-2">CONF</th>
-              <th className="p-2">DETAILS</th>
-              <th className="p-2 text-right">ACTION</th>
+              <th className="p-2.5">Severity</th>
+              <th className="p-2.5">Timestamp</th>
+              <th className="p-2.5">Event Signature</th>
+              <th className="p-2.5">Source IP</th>
+              <th className="p-2.5">Destination</th>
+              <th className="p-2.5">MITRE</th>
+              <th className="p-2.5">Confidence</th>
+              <th className="p-2.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#00ff9d22]">
-            {displayedAlerts.length > 0 ? (
-              displayedAlerts.map((a) => {
-                const isSelected = selectedIds.includes(a.id);
-                const count = a.count || 1;
+          <tbody className="divide-y divide-slate-800/80">
+            {displayedAlerts.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="p-8 text-center text-slate-500">
+                  No matching security events found for the active filter.
+                </td>
+              </tr>
+            ) : (
+              displayedAlerts.map((alert) => {
+                const isSelected = selectedIds.includes(alert.id);
                 return (
                   <tr
-                    key={a.id}
-                    className={`hover:bg-[#1a2332]/80 transition-colors ${
-                      isSelected ? 'bg-[#1a2332]' : ''
-                    } ${a.acknowledged ? 'opacity-50' : ''}`}
+                    key={alert.id}
+                    className={`transition-colors hover:bg-slate-800/50 ${
+                      alert.severity === 'CRITICAL' && !alert.acknowledged
+                        ? 'critical-alert-row'
+                        : isSelected
+                        ? 'bg-blue-950/20'
+                        : ''
+                    }`}
                   >
-                    <td className="p-2">
+                    <td className="p-2.5">
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => handleToggleSelect(a.id)}
-                        className="accent-[#00ff9d]"
+                        onChange={() => handleToggleSelect(alert.id)}
+                        className="rounded border-slate-700 bg-slate-800 text-blue-600 focus:ring-0"
                       />
                     </td>
-                    <td className="p-2 text-center">{getVisualIndicator(a.severity)}</td>
-                    <td className="p-2 whitespace-nowrap text-[#00ff9daa]">{a.timestamp}</td>
-                    <td className="p-2 font-bold">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] ${
-                        a.severity === 'CRITICAL' ? 'bg-[#ff4757] text-white' :
-                        a.severity === 'HIGH' ? 'bg-[#ffa502] text-black' :
-                        a.severity === 'MEDIUM' ? 'bg-[#1e90ff] text-white' : 'bg-[#00ff9d22] text-[#00ff9d]'
-                      }`}>
-                        {a.severity}
-                      </span>
+                    <td className="p-2.5">{getSeverityBadge(alert.severity)}</td>
+                    <td className="p-2.5 font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                      {new Date(alert.timestamp).toLocaleTimeString([], { hour12: false })}
                     </td>
-                    <td className="p-2 text-center font-bold">
-                      <span className={`px-2 py-0.5 rounded font-mono text-[10px] ${
-                        count > 1 ? 'bg-[#ffa502]/20 text-[#ffa502] border border-[#ffa502]/50' : 'text-[#00ff9daa]'
-                      }`}>
-                        x{count}
-                      </span>
-                    </td>
-                    <td className="p-2 font-semibold text-white">{a.eventType}</td>
-                    <td className="p-2">
+                    <td className="p-2.5 font-medium text-slate-200">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[#00ff9d] font-bold">{a.sourceIp}</span>
-                        {a.enrichmentStatus === 'ENRICHED' || a.enrichmentData ? (
-                          <span
-                            title={`Intel Enriched (${a.enrichmentData?.country || 'DE'}, ${a.enrichmentData?.isp || 'Hostinger'}) • Cache TTL: 24 Hours`}
-                            className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-[#00ff9d22] text-[#00ff9d] border border-[#00ff9d44] cursor-help"
-                          >
-                            ⚡ 24h Cache
-                          </span>
-                        ) : a.enrichmentStatus === 'PENDING' ? (
-                          <span
-                            title={a.enrichmentError || 'Enrichment pending - background worker retries every 5 mins'}
-                            className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-[#ffa50222] text-[#ffa502] border border-[#ffa50244] cursor-help"
-                          >
-                            ⏳ Pending
-                          </span>
-                        ) : (
-                          <span
-                            title="Offline Mode: System operational, threat recorded cleanly"
-                            className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-gray-800 text-gray-400 border border-gray-700 cursor-help"
-                          >
-                            🛡️ Offline
+                        <span>{alert.eventType}</span>
+                        {alert.count && alert.count > 1 && (
+                          <span className="text-[10px] bg-slate-800 border border-slate-700 text-slate-300 px-1.5 rounded-full font-mono">
+                            ×{alert.count}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="p-2 text-[#00ff9daa]">{a.destIp}</td>
-                    <td className="p-2">
-                      <span className="font-bold">{a.confidenceScore}%</span>
+                    <td className="p-2.5 font-mono text-[11px] text-sky-400">
+                      {alert.sourceIp}
+                      {alert.countryCode && (
+                        <span className="ml-1 text-[10px] text-slate-500 uppercase">({alert.countryCode})</span>
+                      )}
                     </td>
-                    <td className="p-2 text-[#00ff9daa] truncate max-w-xs">{a.description}</td>
-                    <td className="p-2 text-right">
-                      <button type="button"
-                        title="Add Suppression Rule"
-                        onClick={() => handleAddSuppressionRule(a)}
-                        className="px-2 py-0.5 rounded border border-[#00ff9d44] text-[#00ff9d] hover:bg-[#00ff9d22] text-[10px] inline-flex items-center gap-1"
-                      >
-                        <Filter className="h-3 w-3" /> Suppress
-                      </button>
+                    <td className="p-2.5 font-mono text-[11px] text-slate-400">{alert.destIp}</td>
+                    <td className="p-2.5 font-mono text-[11px]">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                        {alert.mitreAttackId || 'T1046'}
+                      </span>
+                    </td>
+                    <td className="p-2.5 font-mono text-[11px]">
+                      <span className={alert.confidenceScore > 90 ? 'text-rose-400 font-semibold' : 'text-slate-300'}>
+                        {alert.confidenceScore}%
+                      </span>
+                    </td>
+                    <td className="p-2.5 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setInvestigatingAlert(alert)}
+                          className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-medium"
+                        >
+                          Details
+                        </button>
+                        {!alert.acknowledged && (
+                          <button
+                            type="button"
+                            onClick={() => onAcknowledgeAlerts([alert.id])}
+                            className="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-800/80 text-[11px] font-medium"
+                          >
+                            Ack
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
               })
-            ) : (
-              <tr>
-                <td colSpan={11} className="p-6 text-center text-[#00ff9d] bg-[#0d141f]">
-                  🛡️ SYSTEM SECURE • No active threats matching current filters or cursor page.
-                </td>
-              </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination Controls & Bulk Actions */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-        <div className="flex items-center gap-2">
-          <button type="button"
-            onClick={handleBulkAcknowledge}
-            disabled={selectedIds.length === 0}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-bold transition-all ${
-              selectedIds.length > 0
-                ? 'bg-[#1a2332] border-[#00ff9d] text-[#00ff9d] hover:shadow-[0_0_10px_rgba(0,255,157,0.3)]'
-                : 'border-gray-800 text-gray-600 cursor-not-allowed'
-            }`}
+      {/* Pagination Footer */}
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={handleLoadMore}
+            disabled={isLoading}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-xs transition-colors"
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>Acknowledge Selected ({selectedIds.length})</span>
+            <ArrowDown className="h-3.5 w-3.5" />
+            {isLoading ? 'Loading older events...' : 'Load older records (Cursor Pagination)'}
           </button>
-          <button type="button"
-            onClick={handleCreateTicket}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#00ff9d66] bg-[#1a2332] text-[#00ff9d] hover:border-[#00ff9d] text-xs font-bold transition-all"
-          >
-            <Ticket className="h-3.5 w-3.5" />
-            <span>Create Ticket</span>
-          </button>
-          <a
-            href="/api/alerts/export-csv"
-            download="obsidian_alerts_export.csv"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#00ff9d66] bg-[#1a2332] text-[#00ff9d] hover:border-[#00ff9d] text-xs font-bold transition-all"
-          >
-            <Globe className="h-3.5 w-3.5 text-[#00ff9d]" />
-            <span>EXPORT CSV</span>
-          </a>
         </div>
+      )}
 
-        {/* Cursor Pagination Button & Info */}
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] text-[#00ff9daa]">
-            Loaded {displayedAlerts.length} of {totalFilteredCount} items
-          </span>
-          {hasMore && (
-            <button type="button"
-              onClick={handleLoadMore}
-              disabled={isLoading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#00ff9d] text-[#0a0e17] font-bold hover:bg-[#00ff9d]/80 transition-all text-xs shadow-[0_0_10px_rgba(0,255,157,0.2)]"
-            >
-              <ArrowDown className={`h-3.5 w-3.5 ${isLoading ? 'animate-bounce' : ''}`} />
-              <span>Load More (Cursor Pagination)</span>
-            </button>
-          )}
+      {/* Detailed Alert Investigation Modal */}
+      {investigatingAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-xl rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-2xl text-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-blue-400" />
+                <h3 className="text-base font-semibold text-white">Incident Investigation & Playbook</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInvestigatingAlert(null)}
+                className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 font-mono text-xs">
+              <div className="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded border border-slate-800">
+                <div>ID: <span className="text-white">{investigatingAlert.id}</span></div>
+                <div>Severity: {getSeverityBadge(investigatingAlert.severity)}</div>
+                <div>Source IP: <span className="text-sky-400">{investigatingAlert.sourceIp}</span></div>
+                <div>Dest IP: <span className="text-white">{investigatingAlert.destIp}</span></div>
+                <div>Signature: <span className="text-slate-300">{investigatingAlert.signatureId || 'N/A'}</span></div>
+                <div>MITRE ID: <span className="text-white">{investigatingAlert.mitreAttackId || 'T1046'}</span></div>
+              </div>
+
+              <div className="bg-slate-950 p-3 rounded border border-slate-800 space-y-1">
+                <div className="text-[11px] text-slate-400 uppercase font-sans font-semibold">Incident Description</div>
+                <div className="text-slate-200 font-sans">{investigatingAlert.description || investigatingAlert.eventType}</div>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleAddSuppressionRule(investigatingAlert);
+                    setInvestigatingAlert(null);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium font-sans text-xs border border-slate-700"
+                >
+                  <ShieldBan className="h-3.5 w-3.5 text-amber-400" />
+                  Suppress Signature
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAcknowledgeAlerts([investigatingAlert.id]);
+                    setInvestigatingAlert(null);
+                    showToast(`Alert ${investigatingAlert.id} acknowledged`, '✅');
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium font-sans text-xs"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Mark Acknowledged
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 });

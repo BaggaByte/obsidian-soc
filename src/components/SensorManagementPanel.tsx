@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SensorNode } from '../types';
-import { ShieldCheck, Server, Plus, Download, RefreshCw, Send, CheckCircle2, Lock, Cpu, HardDrive, Globe } from 'lucide-react';
+import { ShieldCheck, Server, Plus, Download, RefreshCw, Send, CheckCircle2, Lock, Globe } from 'lucide-react';
 import { apiFetch } from '../lib/apiClient';
 
 interface SensorManagementPanelProps {
@@ -61,169 +61,114 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
     }
   };
 
-  const handlePushConfig = async (id: string, name: string) => {
-    try {
-      const res = await apiFetch(`/api/sensors/${id}/push-config`, { method: 'POST' });
-      if (res.ok) {
-        showToast(`Pushed Sigma rules & config to sensor ${name}`, '⚡');
-        fetchSensors();
-      }
-    } catch (e) {
-      showToast('Failed to push config update', '❌');
-    }
-  };
-
   return (
-    <div className="space-y-6 font-mono text-xs">
-      {/* 1. Sensor Architecture Header */}
-      <div className="p-4 rounded-lg border border-[#00ff9d33] bg-[#1a2332]/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-[0_0_15px_rgba(0,255,157,0.05)]">
-        <div>
-          <h2 className="text-sm font-bold text-[#00ff9d] uppercase tracking-wider flex items-center gap-2">
-            <Server className="h-4 w-4 text-[#00ff9d]" /> LIGHTWEIGHT DISTRIBUTED SENSOR ARCHITECTURE
-          </h2>
-          <p className="text-[11px] text-[#00ff9daa] mt-0.5">
-            Remote sensor nodes stream Suricata logs & netflow telemetry over <strong className="text-[#00ff9d]">TLS 1.3 with mTLS mutual authentication</strong>.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href="/api/sensors/download-agent"
-            download="obsidian_sensor_agent.py"
-            className="flex items-center gap-1.5 bg-[#00ff9d] text-[#0a0e17] hover:bg-[#00ff9d]/80 px-3 py-1.5 rounded font-bold transition-all text-xs"
-          >
-            <Download className="h-3.5 w-3.5" /> DOWNLOAD SENSOR AGENT (.PY)
-          </a>
-          <button type="button"
-            onClick={() => {
-              fetchSensors();
-              showToast('Refreshed sensor node list.', '🔄');
-            }}
-            className="p-1.5 rounded bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] hover:border-[#00ff9d]"
-          >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+    <div className="space-y-4 text-xs">
+      <div className="border-b border-slate-800 pb-3">
+        <h2 className="text-sm font-semibold text-slate-200">Distributed Sensor Grid (mTLS 1.3 Mesh)</h2>
+        <p className="text-slate-400 text-xs">Register and monitor remote network sensors with mutual TLS certificate authentication</p>
       </div>
 
-      {/* 2. Registered Sensors Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {sensors.map((s) => (
-          <div key={s.id} className="p-4 rounded-lg border border-[#00ff9d33] bg-[#0f1419] space-y-3 relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[#00ff9d22] pb-2">
-              <span className="font-bold text-white text-xs flex items-center gap-1.5">
-                <Globe className="h-3.5 w-3.5 text-[#00ff9d]" /> {s.name}
-              </span>
-              <span className="px-2 py-0.5 text-[9px] font-bold rounded bg-[#00ff9d22] text-[#00ff9d] border border-[#00ff9d44]">
-                ● {s.status}
-              </span>
-            </div>
-
-            <div className="space-y-1.5 text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-[#00ff9daa]">Location:</span>
-                <span className="text-white font-bold">{s.location}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#00ff9daa]">IP Address:</span>
-                <span className="text-[#00ff9d] font-mono">{s.ip}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#00ff9daa]">Transport Security:</span>
-                <span className="text-[#00ff9d] font-bold flex items-center gap-1 text-[10px]">
-                  <Lock className="h-3 w-3" /> TLS 1.3 mTLS
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#00ff9daa]">CPU / RAM Load:</span>
-                <span className="text-white">{s.cpuLoad}% CPU • {s.ramUsage}% RAM</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#00ff9daa]">Active Config:</span>
-                <span className="text-[#eccc68] font-mono">{s.configVersion} ({s.activeRulesCount} rules)</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#00ff9daa]">24h Logs Streamed:</span>
-                <span className="text-white font-bold">{s.logsIngested24h.toLocaleString()}</span>
-              </div>
-            </div>
-
-            <button type="button"
-              onClick={() => handlePushConfig(s.id, s.name)}
-              className="w-full py-1.5 rounded bg-[#1a2332] border border-[#00ff9d44] text-[#00ff9d] hover:bg-[#00ff9d] hover:text-[#0a0e17] transition-all font-bold flex items-center justify-center gap-1.5 text-[11px]"
-            >
-              <Send className="h-3 w-3" /> PUSH LATEST SIGMA RULES CONFIG
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {/* 3. Register New Sensor Form */}
-      <form onSubmit={handleRegisterSensor} className="rounded-lg border border-[#00ff9d33] bg-[#1a2332]/80 p-4 space-y-3">
-        <h3 className="text-xs font-bold uppercase text-[#00ff9d] tracking-wider flex items-center gap-2">
-          <Plus className="h-4 w-4 text-[#00ff9d]" /> REGISTER NEW SENSOR NODE & GENERATE mTLS CERTIFICATE
-        </h3>
-        <p className="text-[#00ff9daa] text-[11px]">
-          Provision a new remote sensor agent. Generates mTLS TLS 1.3 client credentials for secure WebSocket streaming.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+      {/* Registration Form */}
+      <form onSubmit={handleRegisterSensor} className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3">
+        <div className="text-xs font-semibold text-slate-300">Enroll New Sensor Node</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-[#00ff9daa] mb-1">Sensor Node Name</label>
+            <label className="block text-slate-400 text-[11px] mb-1">Sensor Identifier</label>
             <input
               type="text"
-              placeholder="e.g. AWS-West-DMZ-Sensor"
+              placeholder="e.g. edge-fw-eu-west-1"
               value={sensorName}
               onChange={(e) => setSensorName(e.target.value)}
-              className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-3 py-1.5 focus:outline-none focus:border-[#00ff9d]"
+              className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-blue-500"
             />
           </div>
           <div>
-            <label className="block text-[#00ff9daa] mb-1">Geographic / Cloud Location</label>
+            <label className="block text-slate-400 text-[11px] mb-1">Physical / Cloud Location</label>
             <input
               type="text"
-              placeholder="e.g. us-west-2 (Oregon)"
+              placeholder="e.g. Frankfurt DC / AWS eu-central-1"
               value={sensorLocation}
               onChange={(e) => setSensorLocation(e.target.value)}
-              className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-3 py-1.5 focus:outline-none focus:border-[#00ff9d]"
+              className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-blue-500"
             />
           </div>
           <div>
-            <label className="block text-[#00ff9daa] mb-1">Sensor Remote IP Address</label>
+            <label className="block text-slate-400 text-[11px] mb-1">Internal IP Address</label>
             <input
               type="text"
-              placeholder="e.g. 54.212.90.11"
+              placeholder="e.g. 10.100.4.15"
               value={sensorIp}
               onChange={(e) => setSensorIp(e.target.value)}
-              className="w-full bg-[#0a0e17] border border-[#00ff9d44] text-[#00ff9d] rounded px-3 py-1.5 focus:outline-none focus:border-[#00ff9d]"
+              className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-slate-200 focus:outline-none focus:border-blue-500"
             />
           </div>
         </div>
-
-        <button
-          type="submit"
-          className="flex items-center gap-2 bg-[#00ff9d] text-[#0a0e17] hover:bg-[#00ff9d]/80 px-4 py-2 rounded font-bold transition-all text-xs"
-        >
-          <Lock className="h-4 w-4" /> REGISTER & GENERATE SENSOR mTLS CERT
-        </button>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5" /> Issue Certificate & Enroll Node
+          </button>
+        </div>
       </form>
 
-      {/* Generated Certificate Display */}
+      {/* mTLS Cert Display if newly generated */}
       {newCert && (
-        <div className="p-4 rounded-lg border border-[#00ff9d] bg-[#0a0e17] space-y-2">
-          <div className="flex items-center justify-between font-bold text-[#00ff9d]">
-            <span>mTLS CLIENT CERTIFICATE CREATED FOR SENSOR AGENT</span>
-            <button type="button"
+        <div className="p-3 bg-slate-950 border border-emerald-800/80 rounded-lg space-y-2">
+          <div className="flex items-center justify-between text-emerald-400 font-medium">
+            <span className="flex items-center gap-1.5"><Lock className="h-4 w-4" /> Generated Sensor Client Certificate (mTLS 1.3)</span>
+            <button
+              type="button"
               onClick={() => setNewCert(null)}
-              className="text-[#00ff9daa] hover:text-white text-[11px]"
+              className="text-slate-400 hover:text-white"
             >
-              [Dismiss]
+              Dismiss
             </button>
           </div>
-          <pre className="p-3 bg-[#0f1419] rounded border border-[#00ff9d33] text-[10px] text-[#00ff9daa] overflow-x-auto font-mono">
+          <pre className="p-2.5 bg-[#0b0f19] rounded border border-slate-800 font-mono text-[11px] text-slate-300 overflow-x-auto">
             {newCert}
           </pre>
         </div>
       )}
+
+      {/* Sensors Table */}
+      <div className="overflow-x-auto rounded border border-slate-800 bg-[#0b0f19]">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-slate-800 bg-slate-900 text-slate-400 text-[11px] font-semibold uppercase">
+              <th className="p-2.5">Node Name</th>
+              <th className="p-2.5">Location</th>
+              <th className="p-2.5">IP Address</th>
+              <th className="p-2.5">Status</th>
+              <th className="p-2.5">Security Protocol</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-800">
+            {sensors.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="p-4 text-center text-slate-500">
+                  No remote sensors registered.
+                </td>
+              </tr>
+            ) : (
+              sensors.map((sensor) => (
+                <tr key={sensor.id} className="hover:bg-slate-800/40">
+                  <td className="p-2.5 font-medium text-slate-200">{sensor.name}</td>
+                  <td className="p-2.5 text-slate-400">{sensor.location}</td>
+                  <td className="p-2.5 font-mono text-sky-400">{sensor.ip}</td>
+                  <td className="p-2.5">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">
+                      ● ONLINE
+                    </span>
+                  </td>
+                  <td className="p-2.5 text-slate-400 font-mono text-[11px]">mTLS 1.3 / ECDSA</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

@@ -18,11 +18,10 @@ import {
   INITIAL_METRICS,
   INITIAL_ALERTS,
   INITIAL_COUNTRY_THREATS,
-  INITIAL_MITRE_DATA,
-  PORT_SERVICE_MAP
+  INITIAL_MITRE_DATA
 } from './data/mockData';
-import { SystemMetric, Alert, SystemSettings, ScanResult, SeverityLevel } from './types';
-import { Activity, Globe, GitCommit, Target } from 'lucide-react';
+import { SystemMetric, Alert, SystemSettings, ScanResult } from './types';
+import { Activity, Globe, GitCommit, Target, ShieldCheck, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export const App = () => {
   const { user, isCheckingSession, logout } = useAuth();
@@ -30,8 +29,7 @@ export const App = () => {
   const [dashboardTab, setDashboardTab] = useState<'analytics' | 'map' | 'correlation' | 'mitre'>('analytics');
   const [userRole, setUserRole] = useState<'admin' | 'analyst' | 'viewer'>('analyst');
 
-  // Keep the dashboard's role state in sync with whoever is actually logged in,
-  // instead of the standalone toggle defaulting to a fixed value.
+  // Keep the dashboard's role state in sync with whoever is actually logged in
   useEffect(() => {
     if (user?.role) setUserRole(user.role);
   }, [user?.role]);
@@ -74,7 +72,7 @@ export const App = () => {
 
   // Connect to Backend WebSocket with Exponential Backoff & Event Replay
   useEffect(() => {
-    if (!user) return; // don't open the stream until we have an authenticated session
+    if (!user) return;
     let isComponentMounted = true;
 
     const connectWebSocket = () => {
@@ -122,7 +120,9 @@ export const App = () => {
               setMetrics((prev: SystemMetric[]) => [...prev.slice(-19), data.metrics]);
               if (data.alert) {
                 setAlerts((prev: Alert[]) => [data.alert, ...prev.slice(0, 40)]);
-                showToast(`🚨 NEW IDS THREAT: ${data.alert.eventType}`, '🔴');
+                if (data.alert.severity === 'CRITICAL') {
+                  showToast(`CRITICAL THREAT DETECTED: ${data.alert.eventType}`, '🚨');
+                }
               }
             } else if (data.type === 'ALERTS_UPDATED' && data.alerts) {
               setAlerts(data.alerts);
@@ -137,7 +137,7 @@ export const App = () => {
                 });
               }
               if (data.missedCount > 0) {
-                showToast(`🔄 Event Replay: Synced ${data.missedCount} missed events since connection drop`, '⚡');
+                showToast(`Synced ${data.missedCount} telemetry events from stream replay`, '⚡');
               }
             }
           } catch (e) {
@@ -153,7 +153,6 @@ export const App = () => {
           if (!isComponentMounted) return;
           setConnectionState('RECONNECTING');
 
-          // Exponential Backoff Reconnect: 1s, 2s, 4s, 8s, 16s, max 30s
           const nextAttempt = reconnectAttemptRef.current + 1;
           reconnectAttemptRef.current = nextAttempt;
           setReconnectAttempt(nextAttempt);
@@ -179,10 +178,10 @@ export const App = () => {
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       if (socketRef.current) socketRef.current.close();
     };
-  }, [user]);
+  }, [user, showToast]);
 
   const handleLaunchScan = useCallback(async (targetIp: string, profileName: string) => {
-    showToast(`Launching real nmap scan against ${targetIp}...`, '📡');
+    showToast(`Launching reconnaissance scan against ${targetIp}...`, '📡');
     try {
       const res = await apiFetch('/api/scan', {
         method: 'POST',
@@ -191,10 +190,10 @@ export const App = () => {
       });
       const result: ScanResult = await res.json();
       setScanResults(result);
-      showToast(`Scan completed! ${result.openPorts.length} open ports identified.`, '🎯');
+      showToast(`Scan completed: ${result.openPorts.length} open ports identified.`, '🎯');
       setCurrentView('scan_results');
     } catch (e) {
-      showToast('Scan failed or timed out.', '❌');
+      showToast('Scan execution failed.', '❌');
     }
   }, [showToast]);
 
@@ -225,8 +224,8 @@ export const App = () => {
 
   if (isCheckingSession) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a0e17] text-[#5a6478] text-sm font-mono">
-        Verifying session…
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f19] text-slate-400 text-xs">
+        Authenticating session context...
       </div>
     );
   }
@@ -236,16 +235,16 @@ export const App = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0e17] text-[#00ff9d] flex flex-col font-mono selection:bg-[#00ff9d] selection:text-[#0a0e17]">
-      {/* Toast Overlay */}
+    <div className="min-h-screen bg-[#0b0f19] text-slate-200 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+      {/* Professional Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-2 rounded border border-[#00ff9d] bg-[#1a2332] px-4 py-3 text-xs font-bold text-[#00ff9d] shadow-[0_0_20px_rgba(0,255,157,0.4)] animate-bounce">
+        <div className="fixed top-4 right-4 z-50 flex items-center gap-2.5 rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-medium text-slate-100 shadow-2xl transition-all">
           <span className="text-base">{toastMessage.icon}</span>
           <span>{toastMessage.msg}</span>
         </div>
       )}
 
-      {/* Main Header */}
+      {/* Main Enterprise Header */}
       <Header
         connectionState={connectionState}
         lastPacketTimestamp={lastPacketTimestamp}
@@ -254,40 +253,40 @@ export const App = () => {
         activeRole={userRole}
         onRoleChange={(newRole: 'admin' | 'analyst' | 'viewer') => {
           setUserRole(newRole);
-          showToast(`RBAC Context: Switched active role to ${newRole.toUpperCase()}`, '🔐');
+          showToast(`RBAC Context: Active role set to ${newRole.toUpperCase()}`, '🔐');
         }}
         username={user.name || user.username}
         onLogout={logout}
       />
 
-      {/* Enterprise Security & Resilience Sub-Bar */}
-      <div className="border-b border-[#00ff9d22] bg-[#090d14] px-4 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-2 shadow-inner">
-        <div className="flex flex-wrap items-center gap-3 text-[#00ff9daa]">
-          <span className="flex items-center gap-1.5 text-[#00ff9d]">
-            <span className="h-2 w-2 rounded-full bg-[#00ff9d] animate-ping" />
-            <strong className="uppercase">ENTERPRISE HARDENING:</strong>
+      {/* Enterprise Security Posture & Architecture Strip */}
+      <div className="border-b border-slate-800 bg-[#090d16] px-4 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px]">
+          <span className="flex items-center gap-1.5 font-semibold text-slate-200">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="uppercase">ARCHITECTURE:</span>
           </span>
-          <span className="flex items-center gap-1 bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-            <span className="text-[#00ff9d]">Privilege Daemon:</span> CAP_NET_ADMIN (HMAC IPC)
+          <span className="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-slate-300">
+            <span className="text-slate-400">Daemon:</span> <span className="font-mono text-sky-400">CAP_NET_ADMIN (HMAC)</span>
           </span>
-          <span className="flex items-center gap-1 bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-            <span className="text-[#00ff9d]">Circuit Breaker:</span> CLOSED (100% Healthy)
+          <span className="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-slate-300">
+            <span className="text-slate-400">Circuit Breaker:</span> <span className="font-mono text-emerald-400">CLOSED (HEALTHY)</span>
           </span>
-          <span className="flex items-center gap-1 bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-            <span className="text-[#00ff9d]">Alert Deduplication:</span> Active (15m Hash Window)
+          <span className="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-slate-300">
+            <span className="text-slate-400">Deduplication:</span> <span className="font-mono text-slate-200">15m Window</span>
           </span>
-          <span className="flex items-center gap-1 bg-[#1a2332] border border-[#00ff9d33] px-2 py-0.5 rounded text-white">
-            <span className="text-[#00ff9d]">Pagination:</span> Cursor (composite key)
+          <span className="flex items-center gap-1 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded text-slate-300">
+            <span className="text-slate-400">Feed Caching:</span> <span className="font-mono text-emerald-400">Redis Tiered</span>
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[10px] text-[#00ff9daa]">
-          <span>Logged in as: <strong className="text-[#00ff9d]">{userRole.toUpperCase()}</strong></span>
-          <span className="text-[#00ff9d33]">|</span>
-          <span className="text-[#00ff9d]">JWT Session Active</span>
+        <div className="flex items-center gap-2 text-[11px] text-slate-400">
+          <span>Active Context: <strong className="text-white font-mono uppercase">{userRole}</strong></span>
+          <span className="text-slate-700">|</span>
+          <span className="text-emerald-400 font-medium">Session Verified</span>
         </div>
       </div>
 
-      {/* Body Layout */}
+      {/* Main Body Grid */}
       <div className="flex-1 flex flex-col lg:flex-row">
         {/* Sidebar Controls */}
         <Sidebar
@@ -305,7 +304,7 @@ export const App = () => {
           activeRole={userRole}
         />
 
-        {/* View Switcher Content */}
+        {/* View Content Area */}
         <main className="flex-1 flex flex-col overflow-y-auto">
           {currentView === 'command_center' && (
             <div className="flex-1 flex flex-col space-y-4">
@@ -316,51 +315,59 @@ export const App = () => {
                 alerts={filteredAlerts}
               />
 
-              {/* Dashboard Tabs Navigation */}
-              <div className="px-4 border-b border-[#00ff9d33] flex flex-wrap gap-2">
-                <button type="button"
+              {/* Dashboard Navigation Tabs */}
+              <div className="px-4 border-b border-slate-800 flex flex-wrap gap-1">
+                <button
+                  type="button"
                   onClick={() => setDashboardTab('analytics')}
-                  className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2 font-medium text-xs border-b-2 transition-colors ${
                     dashboardTab === 'analytics'
-                      ? 'border-[#00ff9d] text-[#00ff9d] bg-[#1a2332]'
-                      : 'border-transparent text-[#00ff9daa] hover:text-[#00ff9d]'
+                      ? 'border-blue-500 text-white bg-slate-800/60'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
                   }`}
                 >
-                  <Activity className="h-4 w-4" /> 📈 System Analytics
+                  <Activity className="h-4 w-4 text-blue-400" />
+                  <span>Telemetry Analytics</span>
                 </button>
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => setDashboardTab('map')}
-                  className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2 font-medium text-xs border-b-2 transition-colors ${
                     dashboardTab === 'map'
-                      ? 'border-[#00ff9d] text-[#00ff9d] bg-[#1a2332]'
-                      : 'border-transparent text-[#00ff9daa] hover:text-[#00ff9d]'
+                      ? 'border-blue-500 text-white bg-slate-800/60'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
                   }`}
                 >
-                  <Globe className="h-4 w-4" /> 🗺️ Threat Map
+                  <Globe className="h-4 w-4 text-emerald-400" />
+                  <span>Threat Origin Map</span>
                 </button>
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => setDashboardTab('correlation')}
-                  className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2 font-medium text-xs border-b-2 transition-colors ${
                     dashboardTab === 'correlation'
-                      ? 'border-[#00ff9d] text-[#00ff9d] bg-[#1a2332]'
-                      : 'border-transparent text-[#00ff9daa] hover:text-[#00ff9d]'
+                      ? 'border-blue-500 text-white bg-slate-800/60'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
                   }`}
                 >
-                  <GitCommit className="h-4 w-4" /> 🔗 Attack Correlation
+                  <GitCommit className="h-4 w-4 text-sky-400" />
+                  <span>Incident Correlation</span>
                 </button>
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => setDashboardTab('mitre')}
-                  className={`flex items-center gap-2 px-4 py-2 font-bold text-xs uppercase border-b-2 transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2 font-medium text-xs border-b-2 transition-colors ${
                     dashboardTab === 'mitre'
-                      ? 'border-[#00ff9d] text-[#00ff9d] bg-[#1a2332]'
-                      : 'border-transparent text-[#00ff9daa] hover:text-[#00ff9d]'
+                      ? 'border-blue-500 text-white bg-slate-800/60'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/40'
                   }`}
                 >
-                  <Target className="h-4 w-4" /> 🎯 MITRE ATT&CK
+                  <Target className="h-4 w-4 text-rose-400" />
+                  <span>MITRE ATT&CK Matrix</span>
                 </button>
               </div>
 
-              {/* Tab Content */}
+              {/* Tab Visual Content */}
               <div className="p-4 flex-1">
                 <ErrorBoundary>
                   {dashboardTab === 'analytics' && <SystemAnalyticsTab metrics={metrics} />}
@@ -374,7 +381,7 @@ export const App = () => {
                 </ErrorBoundary>
               </div>
 
-              {/* Live Threat Feed */}
+              {/* Live Threat Log & Feed */}
               <ErrorBoundary>
                 <LiveThreatFeed
                   alerts={filteredAlerts}
@@ -404,10 +411,16 @@ export const App = () => {
         </main>
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-[#00ff9d22] bg-[#0d1117] px-4 py-2 text-[10px] text-[#00ff9daa] flex flex-col sm:flex-row items-center justify-between gap-2">
-        <div>OBSIDIAN SOC v2.4.1 • Threat Intelligence Platform • Classification: INTERNAL USE ONLY</div>
-        <div>Developed by Gurnoor "Rio" Bagga • CU Cybersecurity</div>
+      {/* Enterprise Platform Footer */}
+      <footer className="border-t border-slate-800 bg-[#0f172a] px-4 py-2.5 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-slate-300">OBSIDIAN SOC DEFENSE v2.4.1</span>
+          <span className="text-slate-600">•</span>
+          <span>Threat Intelligence & Incident Response Platform</span>
+        </div>
+        <div className="text-[11px] text-slate-500">
+          Classification: Confidential / Regulated Security Operations
+        </div>
       </footer>
     </div>
   );

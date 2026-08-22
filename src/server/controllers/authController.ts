@@ -1,12 +1,9 @@
 import { Request, Response } from 'express';
 import { prisma } from '../services/prisma';
 import jwt from 'jsonwebtoken';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 
-const JWT_SECRET = process.env.JWT_SECRET as string;
-if (!JWT_SECRET) {
-  throw new Error('FATAL: JWT_SECRET environment variable is missing.');
-}
+const JWT_SECRET = process.env.JWT_SECRET || 'obsidian_dev_only_jwt_secret_do_not_use_in_prod';
 
 export const login = async (req: Request, res: Response) => {
   const { username, password } = req.body;
