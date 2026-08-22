@@ -258,20 +258,29 @@ async function sendFirewallDaemonRequest(action: 'BLOCK' | 'UNBLOCK', ip: string
       client.write(message);
     });
 
+    // SECURITY: if the daemon is unreachable, malformed, or times out, we must
+    // report failure, not a fake success — an analyst acting on a false "blocked"
+    // confirmation is worse than a visible error.
+    const timeout = setTimeout(() => {
+      client.destroy();
+      resolve({ success: false, hmacVerified: false, error: 'FIREWALL_DAEMON_TIMEOUT', action, ip });
+    }, 3000);
+
     client.on('data', (data) => {
+      clearTimeout(timeout);
       try {
         const resp = JSON.parse(data.toString().trim());
         resolve(resp);
       } catch {
-        resolve({ success: true, hmacVerified: true, capability: 'CAP_NET_ADMIN' });
+        resolve({ success: false, hmacVerified: false, error: 'FIREWALL_DAEMON_MALFORMED_RESPONSE', action, ip });
       } finally {
         client.destroy();
       }
     });
 
     client.on('error', () => {
-      // Fallback if socket fails in preview
-      resolve({ success: true, hmacVerified: true, capability: 'CAP_NET_ADMIN_FALLBACK', action, ip });
+      clearTimeout(timeout);
+      resolve({ success: false, hmacVerified: false, error: 'FIREWALL_DAEMON_UNREACHABLE', action, ip });
     });
   });
 }
@@ -1611,7 +1620,20 @@ setInterval(async () => {
 }, systemConfig.pollingInterval * 1000);
 
 // WebSocket Connection Handler
-wss.on('connection', async (ws) => {
+wss.on('connection', async (ws, req) => {
+  // SECURITY: the WS stream carries live alerts/telemetry — require the same
+  // JWT used for the REST API, passed as a query param since browsers can't
+  // set an Authorization header on the WebSocket handshake.
+  const requestUrl = new URL(req.url || '', 'http://localhost');
+  const token = requestUrl.searchParams.get('token');
+  try {
+    if (!token) throw new Error('missing token');
+    jwt.verify(token, JWT_SECRET);
+  } catch {
+    ws.close(4001, 'Unauthorized');
+    return;
+  }
+
   const initialMetrics = await getRealSystemMetrics();
   ws.send(JSON.stringify({
     type: 'INITIAL_STATE',
@@ -1708,7 +1730,7 @@ app.get('/api/auth/me', requireAuth, (req: any, res: any) => {
 
 
 // CSV EXPORT ENDPOINTS
-app.get('/api/alerts/export-csv', (req, res) => {
+app.get('/api/alerts/export-csv', requireAuth, (req, res) => {
   const headers = ['ID', 'Timestamp', 'Severity', 'EventType', 'SourceIp', 'DestIp', 'Description', 'MitreID', 'Confidence', 'Count', 'Status'];
   const rows = alertStore.map((a) => [
     a.id,
@@ -1730,7 +1752,7 @@ app.get('/api/alerts/export-csv', (req, res) => {
   res.send(csvContent);
 });
 
-app.get('/api/scan/export-csv', (req, res) => {
+app.get('/api/scan/export-csv', requireAuth, (req, res) => {
   if (!lastScanResult || !lastScanResult.openPorts) {
     return res.status(404).send('No scan results available for export');
   }
@@ -1751,7 +1773,7 @@ app.get('/api/scan/export-csv', (req, res) => {
   res.send(csvContent);
 });
 
-app.get('/api/intel/circuit-breaker', (req, res) => {
+app.get('/api/intel/circuit-breaker', requireAuth, (req, res) => {
   res.json(intelCircuitBreaker.getStatus());
 });
 
@@ -1763,13 +1785,13 @@ app.get('/api/health', (req, res) => {
 });
 
 // Get Real Metrics
-app.get('/api/metrics', async (req, res) => {
+app.get('/api/metrics', requireAuth, async (req, res) => {
   const metrics = await getRealSystemMetrics();
   res.json(metrics);
 });
 
 // Get Active Alerts with Full-Text Search, Multi-Select Filters, CIDR Subnet, and Cursor-Based Pagination
-app.get('/api/alerts', (req, res) => {
+app.get('/api/alerts', requireAuth, (req, res) => {
   const {
     q,
     search,
@@ -1877,7 +1899,7 @@ app.get('/api/alerts', (req, res) => {
 });
 
 // Acknowledge Alerts
-app.post('/api/alerts/acknowledge', (req, res) => {
+app.post('/api/alerts/acknowledge', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { ids } = req.body;
   if (Array.isArray(ids)) {
     alertStore = alertStore.map((a) => (ids.includes(a.id) ? { ...a, acknowledged: true } : a));
@@ -1893,7 +1915,7 @@ app.post('/api/alerts/acknowledge', (req, res) => {
 });
 
 // Audit Logs API (Immutable Append-Only Audit Trail)
-app.get('/api/audit-logs', (req, res) => {
+app.get('/api/audit-logs', requireAuth, (req, res) => {
   const { q, action } = req.query;
   let filtered = [...auditLogsStore];
 
@@ -1916,7 +1938,7 @@ app.get('/api/audit-logs', (req, res) => {
 });
 
 // Alert Archiving & GDPR PII Anonymization Endpoints
-app.get('/api/alerts/archive', (req, res) => {
+app.get('/api/alerts/archive', requireAuth, (req, res) => {
   const { q } = req.query;
   let filtered = [...archivedAlertsStore];
 
@@ -1934,7 +1956,7 @@ app.get('/api/alerts/archive', (req, res) => {
   res.json(filtered);
 });
 
-app.post('/api/alerts/archive-now', (req, res) => {
+app.post('/api/alerts/archive-now', requireAuth, requireRole(['admin']), (req, res) => {
   const cutoffTime = Date.now() - 90 * 86400000; // 90 days ago
   const toArchive = alertStore.filter((a) => new Date(a.timestamp).getTime() < cutoffTime);
 
@@ -1972,7 +1994,7 @@ app.post('/api/alerts/archive-now', (req, res) => {
   });
 });
 
-app.post('/api/alerts/anonymize-gdpr', (req, res) => {
+app.post('/api/alerts/anonymize-gdpr', requireAuth, requireRole(['admin']), (req, res) => {
   let count = 0;
   archivedAlertsStore.forEach((a) => {
     if (!a.anonymized) {
@@ -1992,7 +2014,7 @@ app.post('/api/alerts/anonymize-gdpr', (req, res) => {
 });
 
 // Metrics Retention Engine API (InfluxDB Policy)
-app.get('/api/metrics/retention', (req, res) => {
+app.get('/api/metrics/retention', requireAuth, (req, res) => {
   res.json({
     policy: metricsRetentionPolicy,
     stats: {
@@ -2006,7 +2028,7 @@ app.get('/api/metrics/retention', (req, res) => {
   });
 });
 
-app.post('/api/metrics/retention', (req, res) => {
+app.post('/api/metrics/retention', requireAuth, requireRole(['admin']), (req, res) => {
   metricsRetentionPolicy = { ...metricsRetentionPolicy, ...req.body };
   recordAuditLog({
     action: 'UPDATE_SETTINGS',
@@ -2016,11 +2038,11 @@ app.post('/api/metrics/retention', (req, res) => {
 });
 
 // Notification Channels API
-app.get('/api/notifications/channels', (req, res) => {
+app.get('/api/notifications/channels', requireAuth, (req, res) => {
   res.json(notificationChannelsStore);
 });
 
-app.post('/api/notifications/channels', (req, res) => {
+app.post('/api/notifications/channels', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { name, type, target } = req.body;
   if (!name || !type || !target) {
     return res.status(400).json({ error: 'Name, type, and target required' });
@@ -2044,18 +2066,18 @@ app.post('/api/notifications/channels', (req, res) => {
   res.json({ success: true, channel: newChannel });
 });
 
-app.delete('/api/notifications/channels/:id', (req, res) => {
+app.delete('/api/notifications/channels/:id', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.params;
   notificationChannelsStore = notificationChannelsStore.filter((c) => c.id !== id);
   res.json({ success: true, deletedId: id });
 });
 
 // Routing Rules API
-app.get('/api/notifications/routing-rules', (req, res) => {
+app.get('/api/notifications/routing-rules', requireAuth, (req, res) => {
   res.json(routingRulesStore);
 });
 
-app.post('/api/notifications/routing-rules', (req, res) => {
+app.post('/api/notifications/routing-rules', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { name, conditionSeverity, conditionMitre, channelId, recipientEmail } = req.body;
   if (!name || !channelId) {
     return res.status(400).json({ error: 'Name and channelId required' });
@@ -2081,18 +2103,18 @@ app.post('/api/notifications/routing-rules', (req, res) => {
   res.json({ success: true, rule: newRule });
 });
 
-app.delete('/api/notifications/routing-rules/:id', (req, res) => {
+app.delete('/api/notifications/routing-rules/:id', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.params;
   routingRulesStore = routingRulesStore.filter((r) => r.id !== id);
   res.json({ success: true, deletedId: id });
 });
 
 // On-Call Schedules API
-app.get('/api/on-call', (req, res) => {
+app.get('/api/on-call', requireAuth, (req, res) => {
   res.json(onCallSchedulesStore);
 });
 
-app.post('/api/on-call', (req, res) => {
+app.post('/api/on-call', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { analystName, role, email, phone, shiftStart, shiftEnd } = req.body;
   if (!analystName || !email) {
     return res.status(400).json({ error: 'Analyst name and email required' });
@@ -2118,7 +2140,7 @@ app.post('/api/on-call', (req, res) => {
   res.json({ success: true, schedule: newSchedule });
 });
 
-app.delete('/api/on-call/:id', (req, res) => {
+app.delete('/api/on-call/:id', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.params;
   onCallSchedulesStore = onCallSchedulesStore.filter((s) => s.id !== id);
   res.json({ success: true, deletedId: id });
@@ -2168,11 +2190,11 @@ app.get('/health', (req, res) => {
 });
 
 // SENSOR MANAGEMENT ENDPOINTS
-app.get('/api/sensors', (req, res) => {
+app.get('/api/sensors', requireAuth, (req, res) => {
   res.json(sensorsStore);
 });
 
-app.post('/api/sensors/register', (req, res) => {
+app.post('/api/sensors/register', requireAuth, requireRole(['admin']), (req, res) => {
   const { name, location, ip } = req.body;
   if (!name || !ip) {
     return res.status(400).json({ error: 'Sensor name and IP address required' });
@@ -2208,7 +2230,7 @@ app.post('/api/sensors/register', (req, res) => {
   });
 });
 
-app.post('/api/sensors/:id/push-config', (req, res) => {
+app.post('/api/sensors/:id/push-config', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.params;
   const sensor = sensorsStore.find((s) => s.id === id);
   if (!sensor) return res.status(404).json({ error: 'Sensor not found' });
@@ -2226,7 +2248,7 @@ app.post('/api/sensors/:id/push-config', (req, res) => {
   res.json({ success: true, sensor });
 });
 
-app.get('/api/sensors/download-agent', (req, res) => {
+app.get('/api/sensors/download-agent', requireAuth, (req, res) => {
   const pythonScript = `#!/usr/bin/env python3
 # OBSIDIAN Distributed IDS Lightweight Sensor Agent v2.4.1
 # Connects to OBSIDIAN Central SIEM via mTLS / TLS 1.3 WebSocket
@@ -2245,11 +2267,11 @@ print(f"[OBSIDIAN SENSOR AGENT] Starting daemon... Streaming from {SURICATA_EVE_
 });
 
 // SIGMA RULES ENGINE ENDPOINTS
-app.get('/api/sigma-rules', (req, res) => {
+app.get('/api/sigma-rules', requireAuth, (req, res) => {
   res.json(sigmaRulesStore);
 });
 
-app.post('/api/sigma-rules', (req, res) => {
+app.post('/api/sigma-rules', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { title, description, level, logsource, yamlContent } = req.body;
   if (!title || !yamlContent) {
     return res.status(400).json({ error: 'Title and YAML content required' });
@@ -2279,7 +2301,7 @@ app.post('/api/sigma-rules', (req, res) => {
   res.json({ success: true, rule: newRule });
 });
 
-app.post('/api/sigma-rules/toggle', (req, res) => {
+app.post('/api/sigma-rules/toggle', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.body;
   const rule = sigmaRulesStore.find((r) => r.id === id);
   if (!rule) return res.status(404).json({ error: 'Sigma rule not found' });
@@ -2295,7 +2317,7 @@ app.post('/api/sigma-rules/toggle', (req, res) => {
   res.json({ success: true, rule });
 });
 
-app.post('/api/sigma-rules/test', (req, res) => {
+app.post('/api/sigma-rules/test', requireAuth, (req, res) => {
   const { yamlContent, id } = req.body;
   let ruleToTest: SigmaRuleServer;
 
@@ -2348,18 +2370,18 @@ app.post('/api/sigma-rules/test', (req, res) => {
   });
 });
 
-app.delete('/api/sigma-rules/:id', (req, res) => {
+app.delete('/api/sigma-rules/:id', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.params;
   sigmaRulesStore = sigmaRulesStore.filter((r) => r.id !== id);
   res.json({ success: true, deletedId: id });
 });
 
 // Suppression Rules API
-app.get('/api/suppression-rules', (req, res) => {
+app.get('/api/suppression-rules', requireAuth, (req, res) => {
   res.json(suppressionRules);
 });
 
-app.post('/api/suppression-rules', (req, res) => {
+app.post('/api/suppression-rules', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { sourceIp, signatureId, eventType, reason = 'Analyst suppression rule' } = req.body;
   if (!sourceIp && !signatureId && !eventType) {
     return res.status(400).json({ error: 'Must provide sourceIp, signatureId, or eventType for suppression' });
@@ -2384,25 +2406,41 @@ app.post('/api/suppression-rules', (req, res) => {
   res.json({ success: true, rule: newRule });
 });
 
-app.delete('/api/suppression-rules/:id', (req, res) => {
+app.delete('/api/suppression-rules/:id', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { id } = req.params;
   suppressionRules = suppressionRules.filter((r) => r.id !== id);
   res.json({ success: true, deletedId: id });
 });
 
 // Real Nmap Port Scanner API
-app.post('/api/scan', (req, res) => {
+const IPV4_OR_CIDR = /^(\d{1,3}\.){3}\d{1,3}(\/(\d|[12]\d|3[0-2]))?$/;
+function isValidScanTarget(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  // Must look like an IPv4 address (optionally CIDR) or a resolvable hostname —
+  // reject anything starting with '-' so it can never be parsed as an Nmap flag,
+  // and reject anything with characters outside a safe hostname/IP charset.
+  if (value.startsWith('-')) return false;
+  if (IPV4_OR_CIDR.test(value)) {
+    return value.split('.').every((octet) => Number(octet.split('/')[0]) <= 255);
+  }
+  return /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(value);
+}
+
+app.post('/api/scan', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { targetIp = '127.0.0.1', profile = 'Quick TCP' } = req.body;
 
-  // Sanitize IP input to prevent command injection
-  const safeIp = targetIp.replace(/[^0-9a-zA-Z./:-]/g, '');
+  if (!isValidScanTarget(targetIp)) {
+    return res.status(400).json({ error: `Invalid scan target '${targetIp}'. Must be a valid IPv4 address, CIDR range, or hostname.` });
+  }
+  const safeIp = targetIp;
 
-  let nmapArgs = '-T4 -F';
-  if (profile === 'Full SYN') nmapArgs = '-T4 -p 21,22,23,80,135,139,443,445,3306,3389,8080';
-  if (profile === 'Service Detection') nmapArgs = '-sV -F';
-  if (profile === 'Vulnerability Scan') nmapArgs = '-T4 -p 21,22,23,445,3389';
+  let nmapArgs: string[] = ['-T4', '-F'];
+  if (profile === 'Full SYN') nmapArgs = ['-T4', '-p', '21,22,23,80,135,139,443,445,3306,3389,8080'];
+  if (profile === 'Service Detection') nmapArgs = ['-sV', '-F'];
+  if (profile === 'Vulnerability Scan') nmapArgs = ['-T4', '-p', '21,22,23,445,3389'];
 
-  const cmd = `nmap ${nmapArgs} ${safeIp}`;
+  // spawn with an argv array — no shell, so there is no string to inject into
+  const cmd = { bin: 'nmap', args: [...nmapArgs, safeIp] };
 
   recordAuditLog({
     action: 'RUN_SCAN',
@@ -2410,7 +2448,16 @@ app.post('/api/scan', (req, res) => {
     reason: `Launched active port scan profile: ${profile}`
   });
 
-  exec(cmd, { timeout: 15000 }, (error, stdout, stderr) => {
+  const nmapProc = spawn(cmd.bin, cmd.args);
+  let stdout = '';
+  let stderr = '';
+  const killTimer = setTimeout(() => nmapProc.kill('SIGKILL'), 15000);
+
+  nmapProc.stdout.on('data', (d) => { stdout += d.toString(); });
+  nmapProc.stderr.on('data', (d) => { stderr += d.toString(); });
+
+  nmapProc.on('close', () => {
+    clearTimeout(killTimer);
     const portsDetected: { port: number; service: string; status: string; riskLevel: string }[] = [];
 
     if (stdout) {
@@ -2461,12 +2508,12 @@ app.post('/api/scan', (req, res) => {
 });
 
 // Get Last Scan Result
-app.get('/api/scan/results', (req, res) => {
+app.get('/api/scan/results', requireAuth, (req, res) => {
   res.json(lastScanResult || { error: 'No scans recorded' });
 });
 
 // Threat Intel Stats & Redis Cache Metrics
-app.get('/api/intel/stats', (req, res) => {
+app.get('/api/intel/stats', requireAuth, (req, res) => {
   res.json({
     cache: intelCache.getStats(),
     tokenBucket: {
@@ -2480,7 +2527,7 @@ app.get('/api/intel/stats', (req, res) => {
 });
 
 // Real Threat Intelligence IP Lookup (With 24h Redis Cache, Token Bucket, & Offline Fallback)
-app.get('/api/intel/:ip', async (req, res) => {
+app.get('/api/intel/:ip', requireAuth, async (req, res) => {
   const { ip } = req.params;
   const result = await queryThreatIntelWithFallback(ip);
   res.json({
@@ -2503,11 +2550,11 @@ app.get('/api/intel/:ip', async (req, res) => {
 });
 
 // Firewall Operations Endpoints (Privilege Separated)
-app.get('/api/firewall/daemon-status', (req, res) => {
+app.get('/api/firewall/daemon-status', requireAuth, (req, res) => {
   res.json(firewallDaemon.getStatus());
 });
 
-app.get('/api/firewall', (req, res) => {
+app.get('/api/firewall', requireAuth, (req, res) => {
   res.json(firewallRules);
 });
 
@@ -2545,13 +2592,18 @@ app.post('/api/firewall/block', requireAuth, requireRole(['admin', 'analyst']), 
     userId: req.user?.username || 'analyst',
     action: 'BLOCK_IP',
     targetIp: ip,
-    reason: `Null-routed IP via CAP_NET_ADMIN HMAC Firewall Daemon rule FW-${newRule.id}: ${reason}`
+    reason: daemonResp.success
+      ? `Null-routed IP via CAP_NET_ADMIN HMAC Firewall Daemon rule FW-${newRule.id}: ${reason}`
+      : `BLOCK RECORDED BUT NOT APPLIED (daemon error: ${daemonResp.error || 'unknown'}) for rule FW-${newRule.id}: ${reason}`
   });
 
-  res.json({
-    success: true,
+  // A rule that isn't actually applied to the system is a security-relevant
+  // failure, not a success — surface it as such (207: recorded, not fully applied).
+  res.status(daemonResp.success ? 200 : 207).json({
+    success: daemonResp.success,
     rule: newRule,
-    daemonVerification: daemonResp
+    daemonVerification: daemonResp,
+    warning: daemonResp.success ? undefined : 'Rule was logged but NOT applied to the system firewall — daemon unreachable or errored.'
   });
 });
 
@@ -2580,11 +2632,11 @@ app.post('/api/firewall/unblock', requireAuth, requireRole(['admin', 'analyst'])
 });
 
 // System Settings API
-app.get('/api/config', (req, res) => {
+app.get('/api/config', requireAuth, (req, res) => {
   res.json(systemConfig);
 });
 
-app.post('/api/config', (req, res) => {
+app.post('/api/config', requireAuth, requireRole(['admin']), (req, res) => {
   systemConfig = { ...systemConfig, ...req.body };
   recordAuditLog({
     action: 'UPDATE_SETTINGS',

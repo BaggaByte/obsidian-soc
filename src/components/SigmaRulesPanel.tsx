@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SigmaRule } from '../types';
 import { Code, Play, Plus, Trash2, CheckCircle2, ShieldAlert, FileText, Sliders, ToggleLeft, ToggleRight, AlertCircle, RefreshCw } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface SigmaRulesPanelProps {
   showToast: (msg: string, icon?: string) => void;
@@ -40,7 +41,7 @@ falsepositives:
   const fetchRules = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/sigma-rules');
+      const res = await apiFetch('/api/sigma-rules');
       if (res.ok) setRules(await res.json());
     } catch (e) {
       console.error('Failed to fetch Sigma rules:', e);
@@ -61,7 +62,7 @@ falsepositives:
     }
 
     try {
-      const res = await fetch('/api/sigma-rules', {
+      const res = await apiFetch('/api/sigma-rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, description, level, logsource, yamlContent })
@@ -80,7 +81,7 @@ falsepositives:
 
   const handleToggleRule = async (id: string) => {
     try {
-      const res = await fetch('/api/sigma-rules/toggle', {
+      const res = await apiFetch('/api/sigma-rules/toggle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id })
@@ -96,7 +97,7 @@ falsepositives:
 
   const handleDeleteRule = async (id: string) => {
     try {
-      const res = await fetch(`/api/sigma-rules/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/sigma-rules/${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('Sigma rule deleted.', '🗑️');
         fetchRules();
@@ -109,7 +110,7 @@ falsepositives:
   const handleTestRule = async (ruleId?: string, ruleYaml?: string) => {
     setIsTesting(true);
     try {
-      const res = await fetch('/api/sigma-rules/test', {
+      const res = await apiFetch('/api/sigma-rules/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: ruleId, yamlContent: ruleYaml || yamlContent })

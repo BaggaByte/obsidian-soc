@@ -7,6 +7,7 @@ import { RetentionAndArchivePanel } from '../components/RetentionAndArchivePanel
 import { SelfMonitoringPanel } from '../components/SelfMonitoringPanel';
 import { SensorManagementPanel } from '../components/SensorManagementPanel';
 import { SigmaRulesPanel } from '../components/SigmaRulesPanel';
+import { apiFetch } from '../lib/apiClient';
 
 interface SettingsPageProps {
   settings: SystemSettings;
@@ -30,7 +31,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const fetchSuppressionRules = async () => {
     try {
-      const res = await fetch('/api/suppression-rules');
+      const res = await apiFetch('/api/suppression-rules');
       if (res.ok) {
         const data = await res.json();
         setSuppressionRules(data);
@@ -56,7 +57,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
 
     try {
-      const res = await fetch('/api/suppression-rules', {
+      const res = await apiFetch('/api/suppression-rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -81,7 +82,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   const handleDeleteRule = async (id: string) => {
     try {
-      const res = await fetch(`/api/suppression-rules/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/suppression-rules/${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast(`Suppression rule ${id} removed.`, '🗑️');
         fetchSuppressionRules();

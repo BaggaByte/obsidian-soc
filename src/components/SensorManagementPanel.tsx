@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SensorNode } from '../types';
 import { ShieldCheck, Server, Plus, Download, RefreshCw, Send, CheckCircle2, Lock, Cpu, HardDrive, Globe } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface SensorManagementPanelProps {
   showToast: (msg: string, icon?: string) => void;
@@ -19,7 +20,7 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
   const fetchSensors = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/sensors');
+      const res = await apiFetch('/api/sensors');
       if (res.ok) setSensors(await res.json());
     } catch (e) {
       console.error('Failed to fetch sensors:', e);
@@ -40,7 +41,7 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
     }
 
     try {
-      const res = await fetch('/api/sensors/register', {
+      const res = await apiFetch('/api/sensors/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: sensorName, location: sensorLocation, ip: sensorIp })
@@ -62,7 +63,7 @@ export const SensorManagementPanel: React.FC<SensorManagementPanelProps> = ({ sh
 
   const handlePushConfig = async (id: string, name: string) => {
     try {
-      const res = await fetch(`/api/sensors/${id}/push-config`, { method: 'POST' });
+      const res = await apiFetch(`/api/sensors/${id}/push-config`, { method: 'POST' });
       if (res.ok) {
         showToast(`Pushed Sigma rules & config to sensor ${name}`, '⚡');
         fetchSensors();
