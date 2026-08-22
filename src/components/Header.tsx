@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Clock, Radio, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Shield, Clock, Radio, Wifi, WifiOff, RefreshCw, LogOut } from 'lucide-react';
 
 interface HeaderProps {
   connectionState?: 'LIVE' | 'RECONNECTING' | 'OFFLINE';
@@ -8,6 +8,8 @@ interface HeaderProps {
   nextRetryDelaySec?: number;
   activeRole?: 'admin' | 'analyst' | 'viewer';
   onRoleChange?: (role: 'admin' | 'analyst' | 'viewer') => void;
+  username?: string;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,7 +18,9 @@ export const Header: React.FC<HeaderProps> = ({
   reconnectAttempt = 0,
   nextRetryDelaySec = 1,
   activeRole = 'analyst',
-  onRoleChange
+  onRoleChange,
+  username,
+  onLogout
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
 
@@ -69,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* WebSocket Connection State Badge, RBAC Role Switcher & Clock */}
         <div className="flex items-center gap-2">
-          {/* RBAC Role Switcher */}
+          {/* RBAC Role Switcher — display only; the server enforces the real role from the JWT regardless of this toggle */}
           <div className="flex items-center gap-1 rounded-md border border-[#00ff9d44] bg-[#1a2332] p-1 text-xs font-mono">
             <span className="text-[10px] text-[#00ff9daa] uppercase font-bold px-1.5">ROLE:</span>
             {(['admin', 'analyst', 'viewer'] as const).map((r) => (
@@ -133,6 +137,20 @@ export const Header: React.FC<HeaderProps> = ({
             <Clock className="h-4 w-4 text-[#00ff9d]" />
             <span className="font-mono tracking-wider font-semibold">{timeStr}</span>
           </div>
+
+          {/* Logged-in user & Logout */}
+          {username && (
+            <div className="flex items-center gap-2 rounded-md border border-[#00ff9d33] bg-[#1a2332] px-3 py-1.5 text-xs">
+              <span className="text-[#00ff9daa]">{username}</span>
+              <button
+                onClick={onLogout}
+                title="Log out"
+                className="flex items-center gap-1 text-[#ff4757] hover:text-white transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

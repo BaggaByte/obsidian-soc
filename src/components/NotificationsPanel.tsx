@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { NotificationChannel, RoutingRule, OnCallSchedule } from '../types';
 import { Bell, Plus, Trash2, Send, Mail, MessageSquare, ShieldAlert, UserCheck, CheckCircle2, Clock } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface NotificationsPanelProps {
   showToast: (msg: string, icon?: string) => void;
@@ -34,9 +35,9 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
   const fetchData = async () => {
     try {
       const [resCh, resRr, resOc] = await Promise.all([
-        fetch('/api/notifications/channels'),
-        fetch('/api/notifications/routing-rules'),
-        fetch('/api/on-call')
+        apiFetch('/api/notifications/channels'),
+        apiFetch('/api/notifications/routing-rules'),
+        apiFetch('/api/on-call')
       ]);
 
       if (resCh.ok) setChannels(await resCh.json());
@@ -65,7 +66,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
     }
 
     try {
-      const res = await fetch('/api/notifications/channels', {
+      const res = await apiFetch('/api/notifications/channels', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: channelName, type: channelType, target: channelTarget })
@@ -83,7 +84,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
 
   const handleDeleteChannel = async (id: string) => {
     try {
-      const res = await fetch(`/api/notifications/channels/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/notifications/channels/${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('Channel removed.', '🗑️');
         fetchData();
@@ -102,7 +103,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
     }
 
     try {
-      const res = await fetch('/api/notifications/routing-rules', {
+      const res = await apiFetch('/api/notifications/routing-rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -125,7 +126,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
 
   const handleDeleteRoutingRule = async (id: string) => {
     try {
-      const res = await fetch(`/api/notifications/routing-rules/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/notifications/routing-rules/${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('Routing rule deleted.', '🗑️');
         fetchData();
@@ -143,7 +144,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
     }
 
     try {
-      const res = await fetch('/api/on-call', {
+      const res = await apiFetch('/api/on-call', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -169,7 +170,7 @@ export const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ showToas
 
   const handleDeleteOnCall = async (id: string) => {
     try {
-      const res = await fetch(`/api/on-call/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/on-call/${id}`, { method: 'DELETE' });
       if (res.ok) {
         showToast('On-call entry removed.', '🗑️');
         fetchData();

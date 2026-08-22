@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Cpu, Zap, Radio, Lock, Activity, CheckCircle2, AlertTriangle, X, Terminal, FileCode2 } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface SecurityPostureWidgetProps {
   connectionState: 'LIVE' | 'RECONNECTING' | 'OFFLINE';
@@ -20,8 +21,8 @@ export const SecurityPostureWidget: React.FC<SecurityPostureWidgetProps> = ({
     const fetchStatuses = async () => {
       try {
         const [cRes, dRes] = await Promise.all([
-          fetch('/api/intel/circuit-breaker'),
-          fetch('/api/firewall/daemon-status')
+          apiFetch('/api/intel/circuit-breaker'),
+          apiFetch('/api/firewall/daemon-status')
         ]);
         if (cRes.ok) setCircuitStatus(await cRes.json());
         if (dRes.ok) setDaemonStatus(await dRes.json());

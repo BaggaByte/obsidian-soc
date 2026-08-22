@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArchivedAlert, MetricsRetentionPolicy } from '../types';
 import { Database, HardDrive, ShieldCheck, Search, Archive, Lock, Trash2, ArrowRight, RefreshCw, Layers } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface RetentionAndArchivePanelProps {
   showToast: (msg: string, icon?: string) => void;
@@ -20,8 +21,8 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
   const fetchData = async () => {
     try {
       const [resRet, resArch] = await Promise.all([
-        fetch('/api/metrics/retention'),
-        fetch(`/api/alerts/archive?q=${encodeURIComponent(searchQuery)}`)
+        apiFetch('/api/metrics/retention'),
+        apiFetch(`/api/alerts/archive?q=${encodeURIComponent(searchQuery)}`)
       ]);
 
       if (resRet.ok) {
@@ -49,7 +50,7 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
   const handleUpdatePolicy = async () => {
     setIsProcessing(true);
     try {
-      const res = await fetch('/api/metrics/retention', {
+      const res = await apiFetch('/api/metrics/retention', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -72,7 +73,7 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
   const handleRunArchiveNow = async () => {
     setIsProcessing(true);
     try {
-      const res = await fetch('/api/alerts/archive-now', { method: 'POST' });
+      const res = await apiFetch('/api/alerts/archive-now', { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         showToast(`Archived ${data.archivedCount} alerts older than 90 days.`, '📦');
@@ -88,7 +89,7 @@ export const RetentionAndArchivePanel: React.FC<RetentionAndArchivePanelProps> =
   const handleAnonymizeGdpr = async () => {
     setIsProcessing(true);
     try {
-      const res = await fetch('/api/alerts/anonymize-gdpr', { method: 'POST' });
+      const res = await apiFetch('/api/alerts/anonymize-gdpr', { method: 'POST' });
       if (res.ok) {
         const data = await res.json();
         showToast(`GDPR PII Anonymization complete! ${data.anonymizedCount} IP addresses hashed with SHA-256.`, '🔒');

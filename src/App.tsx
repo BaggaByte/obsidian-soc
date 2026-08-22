@@ -9,6 +9,9 @@ import { MitreAttackTab } from './components/tabs/MitreAttackTab';
 import { LiveThreatFeed } from './components/LiveThreatFeed';
 import { ScanResultsPage } from './pages/ScanResultsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { LoginPage } from './pages/LoginPage';
+import { useAuth } from './context/AuthContext';
+import { getToken, apiFetch } from './lib/apiClient';
 
 import {
   INITIAL_METRICS,
@@ -21,9 +24,16 @@ import { SystemMetric, Alert, SystemSettings, ScanResult, SeverityLevel } from '
 import { Activity, Globe, GitCommit, Target } from 'lucide-react';
 
 export const App = () => {
+  const { user, isCheckingSession, logout } = useAuth();
   const [currentView, setCurrentView] = useState<'command_center' | 'scan_results' | 'settings'>('command_center');
   const [dashboardTab, setDashboardTab] = useState<'analytics' | 'map' | 'correlation' | 'mitre'>('analytics');
   const [userRole, setUserRole] = useState<'admin' | 'analyst' | 'viewer'>('analyst');
+
+  // Keep the dashboard's role state in sync with whoever is actually logged in,
+  // instead of the standalone toggle defaulting to a fixed value.
+  useEffect(() => {
+    if (user?.role) setUserRole(user.role);
+  }, [user?.role]);
 
   const [metrics, setMetrics] = useState<SystemMetric[]>(INITIAL_METRICS);
   const [alerts, setAlerts] = useState<Alert[]>(INITIAL_ALERTS);
@@ -63,13 +73,15 @@ export const App = () => {
 
   // Connect to Backend WebSocket with Exponential Backoff & Event Replay
   useEffect(() => {
+    if (!user) return; // don't open the stream until we have an authenticated session
     let isComponentMounted = true;
 
     const connectWebSocket = () => {
       if (!isComponentMounted) return;
 
       const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${wsProtocol}//${window.location.host}/ws`;
+      const wsToken = getToken();
+      const wsUrl = `${wsProtocol}//${window.location.host}/ws${wsToken ? `?token=${encodeURIComponent(wsToken)}` : ''}`;
 
       try {
         const socket = new WebSocket(wsUrl);
@@ -166,12 +178,12 @@ export const App = () => {
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       if (socketRef.current) socketRef.current.close();
     };
-  }, []);
+  }, [user]);
 
   const handleLaunchScan = async (targetIp: string, profileName: string) => {
     showToast(`Launching real nmap scan against ${targetIp}...`, '📡');
     try {
-      const res = await fetch('/api/scan', {
+      const res = await apiFetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetIp, profile: profileName })
@@ -187,7 +199,7 @@ export const App = () => {
 
   const handleAcknowledgeAlerts = async (ids: string[]) => {
     try {
-      await fetch('/api/alerts/acknowledge', {
+      await apiFetch('/api/alerts/acknowledge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids })
@@ -210,6 +222,18 @@ export const App = () => {
   const latestMetric = metrics[metrics.length - 1];
   const previousMetric = metrics[metrics.length - 2];
 
+  if (isCheckingSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0e17] text-[#5a6478] text-sm font-mono">
+        Verifying session…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
   return (
     <div className="min-h-screen bg-[#0a0e17] text-[#00ff9d] flex flex-col font-mono selection:bg-[#00ff9d] selection:text-[#0a0e17]">
       {/* Toast Overlay */}
@@ -231,6 +255,8 @@ export const App = () => {
           setUserRole(newRole);
           showToast(`RBAC Context: Switched active role to ${newRole.toUpperCase()}`, '🔐');
         }}
+        username={user.name || user.username}
+        onLogout={logout}
       />
 
       {/* Enterprise Security & Resilience Sub-Bar */}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SystemHealthStatus } from '../types';
 import { Activity, Database, Cpu, HardDrive, ShieldAlert, CheckCircle2, AlertTriangle, Clock, RefreshCw, Terminal, Server } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface SelfMonitoringPanelProps {
   showToast: (msg: string, icon?: string) => void;
@@ -13,7 +14,7 @@ export const SelfMonitoringPanel: React.FC<SelfMonitoringPanelProps> = ({ showTo
   const fetchHealth = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/health');
+      const res = await apiFetch('/health');
       if (res.ok) {
         setHealth(await res.json());
       }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Alert, SeverityLevel } from '../types';
 import { ShieldAlert, Search, RefreshCw, CheckCircle2, Ticket, Filter, Layers, Clock, Globe, ArrowDown, Sparkles } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface LiveThreatFeedProps {
   alerts: Alert[];
@@ -47,7 +48,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = ({
 
   const fetchIntelStats = useCallback(async () => {
     try {
-      const res = await fetch('/api/intel/stats');
+      const res = await apiFetch('/api/intel/stats');
       if (res.ok) {
         const data = await res.json();
         setIntelStats(data);
@@ -87,7 +88,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = ({
         params.set('cursorId', cursorId);
       }
 
-      const res = await fetch(`/api/alerts?${params.toString()}`);
+      const res = await apiFetch(`/api/alerts?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         if (isLoadMore) {
@@ -165,7 +166,7 @@ export const LiveThreatFeed: React.FC<LiveThreatFeedProps> = ({
 
   const handleAddSuppressionRule = async (alert: Alert) => {
     try {
-      await fetch('/api/suppression-rules', {
+      await apiFetch('/api/suppression-rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

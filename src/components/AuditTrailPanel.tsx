@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuditLogEntry } from '../types';
 import { History, Search, ShieldAlert, Lock, CheckCircle2, Sliders, RefreshCw, AlertOctagon } from 'lucide-react';
+import { apiFetch } from '../lib/apiClient';
 
 interface AuditTrailPanelProps {
   showToast: (msg: string, icon?: string) => void;
@@ -16,7 +17,7 @@ export const AuditTrailPanel: React.FC<AuditTrailPanelProps> = ({ showToast }) =
     setIsLoading(true);
     try {
       const url = `/api/audit-logs?action=${filterAction}&q=${encodeURIComponent(searchQuery)}`;
-      const res = await fetch(url);
+      const res = await apiFetch(url);
       if (res.ok) {
         const data = await res.json();
         setLogs(data);
