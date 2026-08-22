@@ -12,18 +12,30 @@
 
 <br />
 
-**OBSIDIAN SOC** is a modern, full-stack Security Operations Center (SOC) platform. It provides real-time system telemetry streaming, Suricata EVE JSON IDS log tailing, live threat intelligence enrichment, active Nmap port scanning, and automated host firewall mitigation—all presented in a sleek, high-density React dashboard.
+**OBSIDIAN SOC** is a modern, high-performance Security Operations Center (SOC) platform designed for real-time threat intelligence and incident response. It provides dynamic system telemetry streaming, IDS log integration, live threat intelligence enrichment, active Nmap port scanning, and automated host firewall mitigation—all presented in a sleek, high-density React dashboard.
 
 ---
 
-## ✨ Core Features
+## ✨ Core Features & Capabilities
 
-- ⚡ **Real-Time Telemetry:** Live WebSocket stream hooked directly into underlying kernel metrics (CPU, RAM, network I/O, active TCP connections).
-- 🌍 **Geo-Threat Tracking:** Dynamic threat mapping and IP geolocation enrichment.
-- 🎯 **MITRE ATT&CK Matrix:** Automatic mapping of threat signatures to TTPs (Tactics, Techniques, and Procedures).
-- 🛡️ **Active Mitigation:** Integrated firewall controls with smart whitelist verification to prevent self-lockout.
-- 📊 **High-Density Analytics:** Beautiful Recharts data visualizations for threat severity, risk distributions, and network behavior.
-- 🐳 **Containerized Ready:** Seamless deployment via Docker Compose (Node.js, PostgreSQL 15, InfluxDB).
+- ⚡ **Real-Time Telemetry & Monitoring:** Live WebSocket stream hooked directly into underlying kernel metrics providing real-time data on CPU, RAM, active TCP/UDP connections, and network I/O.
+- 🌍 **Geo-Threat Tracking:** Dynamic threat mapping with IP geolocation enrichment to visualize attack origins globally.
+- 🎯 **MITRE ATT&CK Matrix:** Automatic mapping of network events and threat signatures to specific TTPs (Tactics, Techniques, and Procedures).
+- 🛡️ **Active Mitigation & Incident Response:** Integrated firewall controls with a CAP_NET_ADMIN separated daemon for blocking malicious IPs. Includes smart whitelist verification to prevent self-lockout.
+- 📊 **High-Density Analytics:** Beautiful Recharts data visualizations for threat severity distributions, active connection states, and incident correlations.
+- 📡 **Sigma Rules & Sensor Management:** Centralized management for SIEM Sigma rules and remote sensor health monitoring.
+- 🐳 **Containerized Ready:** Seamless deployment pipeline using Docker and Docker Compose for Node.js, PostgreSQL, and supporting services.
+
+---
+
+## 🏗️ Architecture
+
+Obsidian SOC uses a decoupled architecture for maximum stability and performance:
+
+1. **Frontend Presentation Layer**: A React 18 single-page application built with Vite and Tailwind CSS. It communicates securely with the backend via REST and WebSockets.
+2. **Backend API & Orchestration**: A Node.js Express server handling API routing, database interactions via Prisma, rate-limiting, and JWT authentication.
+3. **Real-Time Data Pipeline**: A native `ws` WebSocket server streaming continuous telemetry data from the host machine using `systeminformation`.
+4. **Data Persistence**: PostgreSQL database storing user identities, audit logs, firewall rules, and persistent threat intelligence.
 
 ---
 
@@ -32,25 +44,27 @@
 ### Frontend
 - **Framework:** React 18 + TypeScript + Vite
 - **Styling:** Tailwind CSS (Dark Cyber-Terminal aesthetic)
-- **Data Viz:** Recharts & React-Leaflet
+- **Data Visualization:** Recharts & React-Leaflet
 - **Icons:** Lucide-React
+- **State Management:** React Context & Custom Hooks
 
 ### Backend
 - **Server:** Node.js 20 + Express
 - **Real-Time:** Native WebSocket API (`ws`)
-- **Database:** PostgreSQL (managed via Prisma ORM) + InfluxDB 
-- **Security Tools:** Suricata / Zeek Integrations & Nmap CLI wrappers
+- **Database:** PostgreSQL (managed via Prisma ORM)
+- **Security:** Helmet, Express Rate Limit, bcrypt, JWT
+- **Tools:** Suricata / Zeek Integrations & Nmap CLI wrappers
 
 ---
 
-## 🚀 Quickstart
+## 🚀 Quickstart Guide
 
 ### Prerequisites
 - Node.js (v20+)
-- Docker & Docker Compose
-- PostgreSQL (or use the provided docker-compose)
+- Docker & Docker Compose (For PostgreSQL)
+- (Optional) Suricata / Nmap installed on the host for advanced integrations
 
-### Installation
+### Installation Steps
 
 1. **Clone the repository**
    ```bash
@@ -58,18 +72,18 @@
    cd obsidian-soc
    ```
 
-2. **Set up Environment Variables**
+2. **Configure Environment Variables**
    ```bash
    cp .env.example .env
-   # Edit .env with your specific secrets and database credentials
    ```
+   *Edit `.env` and configure your `DATABASE_URL`, `JWT_SECRET`, and `IPC_HMAC_SECRET`.*
 
-3. **Spin up the Database**
+3. **Spin up PostgreSQL via Docker**
    ```bash
    docker-compose up -d
    ```
 
-4. **Install Dependencies & Seed DB**
+4. **Install Dependencies & Seed Database**
    ```bash
    npm install
    npx prisma db push
@@ -78,23 +92,49 @@
 
 5. **Start the Platform**
    ```bash
-   # Run the development server
+   # Option A: Run the development server (Hot reloading enabled)
    npm run dev
    
-   # OR build and run production
+   # Option B: Build and run production bundle
    npm run build
-   npm run start
+   npm start
    ```
 
 6. **Access the Dashboard**
-   Navigate to `http://localhost:3000` in your browser!
+   Navigate to `http://localhost:3000` in your web browser. Login using the credentials defined in your `.env` or the default seeded admin account.
+
+---
+
+## 🛠️ Configuration & Environment
+
+The application relies heavily on the `.env` file for configuration. Below are the critical variables you should review:
+
+- `DATABASE_URL`: Connection string for PostgreSQL.
+- `JWT_SECRET`: Secret key for signing authentication tokens. **Must be changed in production.**
+- `IPC_HMAC_SECRET`: Secret used for authenticating communication with the privileged firewall daemon.
+- `PORT`: The HTTP port the server will bind to (Default: 3000).
+- `LOG_LEVEL`: Pino logger output level (info, debug, error).
+
+---
+
+## 🛡️ Security Posture
+
+- **Privilege Separation**: Firewall actions are executed by a separate daemon requiring specific capabilities (`CAP_NET_ADMIN`), ensuring the main Node.js web server runs as an unprivileged user.
+- **Authentication**: Stateless JWT-based authentication for the dashboard.
+- **Rate Limiting**: Integrated `express-rate-limit` prevents brute-forcing on sensitive API endpoints.
+- **Circuit Breaking**: Built-in circuit breakers for heavy operations like Nmap scanning to prevent accidental DoS against the local system.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are welcome! 
-Feel free to check out the [issues page](https://github.com/BaggaByte/obsidian-soc/issues). If you'd like to contribute, please fork the repository and make changes as you'd like. Pull requests are warmly welcome.
+Contributions, issues, and feature requests are highly encouraged! 
+Feel free to check out the [issues page](https://github.com/BaggaByte/obsidian-soc/issues). If you'd like to contribute:
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
 ## 📝 License
 
