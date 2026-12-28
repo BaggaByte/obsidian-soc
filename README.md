@@ -1,3 +1,9 @@
+## Browser access
+
+The dashboard binds to 127.0.0.1 by default. Use localhost or 127.0.0.1 on the configured port. For a reverse proxy, set ALLOWED_ORIGINS to the exact HTTPS origin, for example https://console.example. Separate multiple origins with commas. Set HOST explicitly if the proxy requires a different bind address. Keep authentication enabled. Browser origin checks do not authenticate clients.
+
+Run `node --test tests/origins.test.mjs` on Node 24 to check the policy, then `npm run build`.
+
 <div align="center">
   <h1>🛡️ OBSIDIAN SOC</h1>
   <p><b>Enterprise-grade Security Operations Center & Command Dashboard</b></p>

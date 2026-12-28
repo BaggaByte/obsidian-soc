@@ -8,15 +8,16 @@ services:
     container_name: obsidian_soc_app
     restart: always
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       - PORT=3000
+      - HOST=0.0.0.0
       - NODE_ENV=production
       - DATABASE_URL=${DATABASE_URL}
       - SURICATA_LOG_PATH=/var/log/suricata/eve.json
       - JWT_SECRET=${JWT_SECRET}
       - IPC_HMAC_SECRET=${IPC_HMAC_SECRET}
-      - ALLOWED_ORIGIN=${ALLOWED_ORIGIN:-http://localhost:3000}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
     volumes:
       - /var/log/suricata:/var/log/suricata:ro
       - ./data:/app/data

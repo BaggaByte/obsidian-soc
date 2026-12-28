@@ -3,6 +3,7 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import cors from 'cors';
+import { originPolicy } from './origins.mjs';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import crypto from 'crypto';
@@ -12,7 +13,6 @@ import rateLimit from 'express-rate-limit';
 import { WebSocketServer, WebSocket } from 'ws';
 import si from 'systeminformation';
 import { exec, spawn } from 'child_process';
-import { createServer as createViteServer } from 'vite';
 import pino from 'pino';
 import bcrypt from 'bcryptjs';
 
@@ -45,7 +45,12 @@ const JWT_SECRET = process.env.JWT_SECRET || 'obsidian_dev_only_jwt_secret_do_no
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws' });
+const host = process.env.HOST || '127.0.0.1';
+const allowed = originPolicy(PORT, process.env.ALLOWED_ORIGINS);
+const wss = new WebSocketServer({
+  server, path: '/ws',
+  verifyClient: ({ req }) => allowed(req.headers.origin),
+});
 
 // =========================================================
 // SECURITY MIDDLEWARE (Iframe & Preview Compatible)
@@ -68,7 +73,7 @@ app.use(helmet({
 }));
 
 app.use(cors({
-  origin: true,
+  origin: (origin, done) => done(null, allowed(origin)),
   credentials: true,
   methods: ['GET', 'POST', 'DELETE', 'PATCH', 'PUT', 'OPTIONS'],
 }));
@@ -2492,6 +2497,7 @@ app.post('/api/config', requireAuth, requireRole(['admin']), (req, res) => {
 // Vite Integration for Dev Mode & Static Build Serving for Production
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa'
@@ -2500,13 +2506,13 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.get('/{*splat}', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  server.listen(PORT, '0.0.0.0', () => {
-    logger.info(`🛡️ OBSIDIAN SOC Express & WebSocket Server running on http://0.0.0.0:${PORT}`);
+  server.listen(PORT, host, () => {
+    logger.info(`🛡️ OBSIDIAN SOC Express & WebSocket Server running on http://${host}:${PORT}`);
     logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
   });
 
