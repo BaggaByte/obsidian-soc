@@ -37,3 +37,8 @@ __pycache__/
 
 # Gemini AI ide
 .gemini/
+operators*.json
+.env.*
+!.env.example
+*.key
+*.pem

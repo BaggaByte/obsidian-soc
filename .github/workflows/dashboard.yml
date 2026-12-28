@@ -14,6 +14,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/origins.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Test production sign-in inside a network-isolated dashboard
+        run: |
+          docker build -t local-dashboard .
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          printf '%s' "$password" | node scripts/new-operator.mjs smoke viewer "$RUNNER_TEMP/operators.json"
+          chmod 644 "$RUNNER_TEMP/operators.json"
+          docker run -d --network none --cap-drop ALL --name dashboard --mount "type=bind,src=$RUNNER_TEMP/operators.json,dst=/run/operators.json,readonly" -e SOC_USERS_FILE=/run/operators.json -e JWT_SECRET="$(openssl rand -hex 32)" -e IPC_HMAC_SECRET="$(openssl rand -hex 32)" local-dashboard
+          for n in $(seq 1 20); do
+            docker exec dashboard wget -qO- http://127.0.0.1:3000/api/health && break
+            sleep 1
+          done
+          docker exec -i -e CHECK_PASSWORD="$password" dashboard node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const root = 'http://127.0.0.1:3000/api/auth/';
+          const home = await fetch('http://127.0.0.1:3000/');
+          assert.equal(home.status, 200);
+          assert.match(home.headers.get('content-type'), /text\/html/);
+          const login = username => fetch(root+'login', {method:'POST',headers:{'content-type':'application/json'},
+            body: JSON.stringify({username,password:process.env.CHECK_PASSWORD})});
+          assert.equal((await fetch(root+'me')).status,401);
+          const response = await login('smoke');
+          assert.equal(response.status,200);
+          const {token} = await response.json();
+          const me = await fetch(root+'me',{headers:{Authorization:'Bearer '+token}});
+          assert.equal((await me.json()).role,'viewer');
+          JS
+      - if: failure()
+        run: docker logs --tail 20 dashboard

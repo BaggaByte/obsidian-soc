@@ -28,12 +28,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/server.ts ./server.ts
-COPY --from=builder /app/src ./src
-
-# Set ownership
-RUN chown -R obsidian:obsidian /app
-
 USER obsidian
 
 EXPOSE 3000
@@ -43,6 +37,6 @@ ENV PORT=3000
 ENV HOST=0.0.0.0
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1
+  CMD wget -q --spider http://127.0.0.1:3000/api/health || exit 1
 
 CMD ["node", "dist/server.cjs"]

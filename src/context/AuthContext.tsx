@@ -34,7 +34,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .then(async (res) => {
           if (!res.ok) throw new Error('session invalid');
           const data = await res.json();
-          setUser(data.user);
+          setUser({ ...data, token: existingToken });
           setTokenState(existingToken);
         })
         .catch(() => {
@@ -44,10 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .finally(() => setIsCheckingSession(false));
     } else {
-      // Auto-authenticate default SOC Analyst session for seamless preview experience
-      login('analyst', 'ChangeMe@Analyst1!')
-        .catch(() => {})
-        .finally(() => setIsCheckingSession(false));
+      setIsCheckingSession(false);
     }
   }, [logout]);
 

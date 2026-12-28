@@ -4,8 +4,8 @@ import { useAuth } from '../context/AuthContext';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
-  const [username, setUsername] = useState('analyst');
-  const [password, setPassword] = useState('ChangeMe@Analyst1!');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -21,11 +21,6 @@ export const LoginPage: React.FC = () => {
     if (!result.ok) {
       setError(result.error);
     }
-  };
-
-  const quickSelect = (u: string, p: string) => {
-    setUsername(u);
-    setPassword(p);
   };
 
   return (
@@ -100,34 +95,6 @@ export const LoginPage: React.FC = () => {
               {isSubmitting ? 'Authenticating Operator...' : 'Sign In to Command Center'}
             </button>
           </form>
-
-          {/* Quick Demo Credentials */}
-          <div className="border-t border-slate-800 pt-3 space-y-2">
-            <div className="text-[11px] font-medium text-slate-400">Quick-Select Pre-configured Roles:</div>
-            <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => quickSelect('admin', 'ChangeMe@Admin1!')}
-                className="p-1.5 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 text-center font-mono"
-              >
-                admin
-              </button>
-              <button
-                type="button"
-                onClick={() => quickSelect('analyst', 'ChangeMe@Analyst1!')}
-                className="p-1.5 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 text-center font-mono"
-              >
-                analyst
-              </button>
-              <button
-                type="button"
-                onClick={() => quickSelect('viewer', 'ChangeMe@Viewer1!')}
-                className="p-1.5 rounded bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 text-center font-mono"
-              >
-                viewer
-              </button>
-            </div>
-          </div>
         </div>
 
         <p className="text-center text-[11px] text-slate-500">

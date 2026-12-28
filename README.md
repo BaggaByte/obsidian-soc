@@ -1,3 +1,11 @@
+# Production access
+
+Before upgrading, prepare a private JSON operator file outside the repository. The production server will refuse to start without it. Use separate random values of at least 32 characters for JWT_SECRET and IPC_HMAC_SECRET. Rotate the JWT key on upgrade and whenever removing an operator to invalidate previous sessions.
+
+With Node 24 and dependencies installed, pipe a password from a secret manager into `node scripts/new-operator.mjs operator viewer /private/operators.json`. The helper creates a new file and refuses to overwrite an existing one. Choose a lowercase username and the least privileged role needed. Each record has username, role and passwordHash. Multiple records may share a JSON array. Set SOC_USERS_FILE to its absolute host path and ensure the container service account can read it. Restart after changes. Use TLS for remote access.
+
+The in-memory preview accounts are for local development only. The production login uses the operator file. Alert storage and live system integrations still require environment-specific validation.
+
 ## Browser access
 
 The dashboard binds to 127.0.0.1 by default. Use localhost or 127.0.0.1 on the configured port. For a reverse proxy, set ALLOWED_ORIGINS to the exact HTTPS origin, for example https://console.example. Separate multiple origins with commas. Set HOST explicitly if the proxy requires a different bind address. Keep authentication enabled. Browser origin checks do not authenticate clients.

@@ -12,3 +12,8 @@ coverage
 build
 out
 .vercel
+operators*.json
+.env.*
+!.env.example
+*.key
+*.pem

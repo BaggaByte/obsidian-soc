@@ -16,7 +16,10 @@ import { exec, spawn } from 'child_process';
 import pino from 'pino';
 import bcrypt from 'bcryptjs';
 
+import { loadOperators } from './operators.mjs';
+
 dotenv.config();
+const operators = loadOperators(process.env);
 
 // =========================================================
 // STRUCTURED LOGGER
@@ -1517,17 +1520,19 @@ wss.on('connection', async (ws, req) => {
 
 // AUTHENTICATION & RBAC ENDPOINTS
 app.post('/api/auth/login', loginRateLimiter, async (req: any, res: any) => {
-  const { username, password } = req.body;
-  if (!username || !password) {
+  const { username, password } = req.body ?? {};
+  if (typeof username !== 'string' || typeof password !== 'string'
+      || !username || !password || Buffer.byteLength(password) > 72) {
     return res.status(400).json({ error: 'Username and password required' });
   }
 
   try {
-    // Fetch user from Prisma (DB) — no plaintext comparison
-    const { prisma } = await import('./src/server/services/prisma');
-    const user = await prisma.user.findFirst({
-      where: { username: String(username).toLowerCase() }
-    });
+    const key = username.toLowerCase();
+    const user = operators
+      ? operators.get(key)
+      : await (await import('./src/server/services/prisma')).prisma.user.findFirst({
+          where: { username: key }
+        });
 
     if (!user) {
       return res.status(401).json({ error: 'Invalid username or password' });
@@ -2504,7 +2509,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.join(process.cwd(), 'dist', 'public');
     app.use(express.static(distPath));
     app.get('/{*splat}', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

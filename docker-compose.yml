@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   obsidian-soc-app:
     build:
@@ -13,11 +11,14 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - NODE_ENV=production
+      - SOC_USERS_FILE=/run/secrets/operators
       - DATABASE_URL=${DATABASE_URL}
       - SURICATA_LOG_PATH=/var/log/suricata/eve.json
       - JWT_SECRET=${JWT_SECRET}
       - IPC_HMAC_SECRET=${IPC_HMAC_SECRET}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
+    secrets:
+      - operators
     volumes:
       - /var/log/suricata:/var/log/suricata:ro
       - ./data:/app/data
@@ -36,7 +37,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "55432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
@@ -58,10 +59,14 @@ services:
       - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG}
       - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET}
     ports:
-      - "8086:8086"
+      - "127.0.0.1:8086:8086"
     volumes:
       - influxdb_data:/var/lib/influxdb2
 
 volumes:
   postgres_data:
   influxdb_data:
+
+secrets:
+  operators:
+    file: ${SOC_USERS_FILE:?set the private operator file path}
