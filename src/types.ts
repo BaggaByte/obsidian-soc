@@ -117,7 +117,7 @@ export interface AuditLogEntry {
   id: number | string;
   timestamp: string;
   userId: string;
-  action: 'BLOCK_IP' | 'UNBLOCK_IP' | 'ACK_ALERT' | 'RUN_SCAN' | 'SUPPRESS_RULE' | 'ARCHIVE_ALERTS' | 'ANONYMIZE_GDPR' | 'UPDATE_SETTINGS';
+  action: 'BLOCK_IP' | 'UNBLOCK_IP' | 'ACK_ALERT' | 'RUN_SCAN' | 'SUPPRESS_RULE' | 'ARCHIVE_ALERTS' | 'ANONYMIZE_GDPR' | 'UPDATE_SETTINGS' | 'LOGIN';
   targetIp?: string;
   alertId?: string;
   reason: string;

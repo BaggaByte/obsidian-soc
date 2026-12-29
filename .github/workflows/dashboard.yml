@@ -48,5 +48,19 @@ jobs:
           assert.equal(entries[0].action,'LOGIN');
           assert.equal(entries[0].userId,'smoke');
           JS
+          docker restart dashboard
+          for n in $(seq 1 25); do
+            docker exec dashboard wget -qO- http://127.0.0.1:3000/api/health && break
+            sleep 1
+          done
+          docker exec -i dashboard node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { DatabaseSync } from 'node:sqlite';
+          const db = new DatabaseSync(process.env.SOC_AUDIT_FILE, {readOnly:true});
+          const last = JSON.parse(db.prepare('SELECT event FROM audit ORDER BY id DESC LIMIT 1').get().event);
+          assert.equal(last.userId,'smoke');
+          assert.equal(last.action,'LOGIN');
+          db.close();
+          JS
       - if: failure()
         run: docker logs --tail 20 dashboard

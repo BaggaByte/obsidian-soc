@@ -25,3 +25,25 @@ test('production rejects volatile storage', () => {
     assert.throws(() => openAudit(file, true), /SOC_AUDIT_FILE/);
   }
 });
+
+test('alert updates are atomic and delayed enrichment cannot revive archives', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'alerts-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const file = join(dir, 'events.db');
+  const alert = {id: 'fixture', sourceIp: '192.0.2.1', count: 1};
+  const db = openAudit(file, true);
+  db.saveAlerts([alert]);
+  const updated = {...alert, acknowledged: true, count: 2};
+  assert.throws(() => db.saveAlerts([updated, {}]));
+  assert.deepEqual(db.alerts(), [alert]);
+  db.saveAlerts([updated]);
+  db.close();
+  const reopened = openAudit(file, true);
+  assert.deepEqual(reopened.alerts(), [updated]);
+  const redacted = {...updated, sourceIp: '[redacted]'};
+  reopened.saveAlerts([redacted], true);
+  reopened.saveAlerts([updated]);
+  assert.deepEqual(reopened.alerts(), []);
+  assert.deepEqual(reopened.alerts(true), [redacted]);
+  reopened.close();
+});

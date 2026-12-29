@@ -469,6 +469,9 @@ async function queryThreatIntelWithFallback(ip: string): Promise<{
   error?: string;
   source?: string;
 }> {
+  if (process.env.NODE_ENV === 'production' && process.env.SOC_ALLOW_EXTERNAL_INTEL !== 'true') {
+    return { status: 'PENDING', error: 'External enrichment disabled' };
+  }
   // 1. Check 24-Hour Cache first - Never query same IP twice within 24h
   const cached = intelCache.get(ip);
   if (cached) {
@@ -570,6 +573,7 @@ setInterval(async () => {
       alert.enrichmentStatus = 'ENRICHED';
       alert.enrichmentData = res.data;
       alert.enrichmentError = undefined;
+      if (alertStore.includes(alert)) audit.saveAlerts([alert]);
       enrichedCount++;
     }
   }
@@ -654,6 +658,7 @@ setInterval(() => {
       acknowledged: false,
       count: 1
     };
+    audit.saveAlerts([deadManAlert]);
     alertStore.unshift(deadManAlert);
     broadcastToWs({ type: 'NEW_ALERT', alert: deadManAlert });
     dispatchAlertToChannels(deadManAlert);
@@ -913,8 +918,7 @@ function recordAuditLog(log: {
 
 // =========================================================
 // ALERT ARCHIVING & GDPR PII ANONYMIZATION ENGINE
-// Alerts > 90 days moved to compressed archive table.
-// IPs hashed with SHA-256 for GDPR compliance.
+// Redacting selected fields does not erase copies from backups or free text.
 // =========================================================
 interface ArchivedAlertServer {
   id: string;
@@ -930,41 +934,7 @@ interface ArchivedAlertServer {
   anonymized: boolean;
 }
 
-let archivedAlertsStore: ArchivedAlertServer[] = [
-  {
-    id: 'ALT-ARCH-001',
-    timestamp: new Date(Date.now() - 95 * 86400000).toISOString(),
-    severity: 'HIGH',
-    eventType: 'Suricata: ET SCAN Suspicious Inbound Reconnaissance',
-    sourceIp: '198.51.100.44',
-    destIp: '10.0.0.80',
-    description: 'Legacy HTTP scan detected from external subnet',
-    mitreAttackId: 'T1046',
-    confidenceScore: 88,
-    archivedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-    anonymized: false
-  },
-  {
-    id: 'ALT-ARCH-002',
-    timestamp: new Date(Date.now() - 120 * 86400000).toISOString(),
-    severity: 'CRITICAL',
-    eventType: 'Zeek: DNS Exfiltration Payload Detected',
-    sourceIp: 'c7d4a1b02e9f88c3a21...',
-    destIp: '10.0.0.1',
-    description: 'Encrypted DNS tunneling query archive record (GDPR Hash Applied)',
-    mitreAttackId: 'T1071',
-    confidenceScore: 96,
-    archivedAt: new Date(Date.now() - 30 * 86400000).toISOString(),
-    anonymized: true
-  }
-];
-
-// Helper: SHA-256 Anonymize IP
-function anonymizeIpGdpr(ip: string): string {
-  if (ip.includes('...') || ip.length > 20) return ip;
-  const hash = crypto.createHash('sha256').update(ip + 'OBSIDIAN_GDPR_SALT').digest('hex');
-  return hash.substring(0, 16) + '...';
-}
+let archivedAlertsStore: ArchivedAlertServer[] = audit.alerts(true);
 
 // =========================================================
 // METRICS RETENTION ENGINE (InfluxDB 7d/30d/1y Policy)
@@ -1114,7 +1084,7 @@ function dispatchAlertToChannels(alert: AlertItem) {
 }
 
 
-let alertStore: AlertItem[] = [];
+let alertStore: AlertItem[] = audit.alerts();
 
 // Helper: IPv4 to 32-bit unsigned integer
 function ipToLong(ip: string): number {
@@ -1171,12 +1141,13 @@ function processIncomingAlert(newAlert: Omit<AlertItem, 'count' | 'hash' | 'last
   });
 
   if (existingIndex !== -1) {
-    const existing = alertStore[existingIndex];
+    const existing = { ...alertStore[existingIndex] };
     existing.count = (existing.count || 1) + 1;
     existing.lastSeen = new Date().toISOString();
     existing.timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
     
     // Move updated alert to top of list
+    audit.saveAlerts([existing]);
     alertStore.splice(existingIndex, 1);
     alertStore.unshift(existing);
 
@@ -1190,6 +1161,7 @@ function processIncomingAlert(newAlert: Omit<AlertItem, 'count' | 'hash' | 'last
       lastSeen: new Date().toISOString(),
       enrichmentStatus: 'PENDING'
     };
+    audit.saveAlerts([fullAlert]);
     alertStore.unshift(fullAlert);
 
     // Asynchronously enrich IP reputation with 24h Redis cache, Token Bucket, and API failure fallback
@@ -1202,6 +1174,7 @@ function processIncomingAlert(newAlert: Omit<AlertItem, 'count' | 'hash' | 'last
         fullAlert.enrichmentStatus = 'PENDING';
         fullAlert.enrichmentError = res.error || 'Enrichment pending - background retry scheduled';
       }
+      if (alertStore.includes(fullAlert)) audit.saveAlerts([fullAlert]);
       broadcastToWs({ type: 'ALERTS_UPDATED', alerts: alertStore });
     }).catch((err) => {
       fullAlert.enrichmentStatus = 'PENDING';
@@ -1291,7 +1264,7 @@ function setupSuricataLogWatcher() {
               if (event.event_type === 'alert') {
                 const sigId = event.alert?.signature_id ? String(event.alert.signature_id) : undefined;
                 processIncomingAlert({
-                  id: `ALT-${Math.floor(1000 + Math.random() * 9000)}`,
+                  id: `ALT-${crypto.randomUUID()}`,
                   timestamp: event.timestamp || new Date().toISOString().replace('T', ' ').substring(0, 19),
                   severity: event.alert?.severity === 1 ? 'CRITICAL' : event.alert?.severity === 2 ? 'HIGH' : 'MEDIUM',
                   eventType: `Suricata: ${event.alert?.signature || 'Security Threat'}`,
@@ -1306,7 +1279,7 @@ function setupSuricataLogWatcher() {
                 });
               }
             } catch (e) {
-              // Ignore invalid JSON lines
+              if (!(e instanceof SyntaxError)) logger.error("Unable to persist incoming alert");
             }
           }
         }
@@ -1719,8 +1692,12 @@ app.get('/api/alerts', requireAuth, (req, res) => {
 // Acknowledge Alerts
 app.post('/api/alerts/acknowledge', requireAuth, requireRole(['admin', 'analyst']), (req, res) => {
   const { ids } = req.body;
-  if (Array.isArray(ids)) {
-    alertStore = alertStore.map((a) => (ids.includes(a.id) ? { ...a, acknowledged: true } : a));
+  if (Array.isArray(ids) && ids.length > 0 && ids.length <= 1000 && ids.every(id => typeof id === 'string')) {
+    const requested = new Set(ids);
+    const matches = alertStore.filter(a => requested.has(a.id));
+    if (matches.length !== ids.length) return res.status(400).json({ error: 'Unknown or duplicate alert' });
+    audit.saveAlerts(matches.map(a => ({ ...a, acknowledged: true })));
+    for (const row of matches) row.acknowledged = true;
     broadcastToWs({ type: 'ALERTS_UPDATED', alerts: alertStore });
     recordAuditLog({
       action: 'ACK_ALERT',
@@ -1779,9 +1756,7 @@ app.post('/api/alerts/archive-now', requireAuth, requireRole(['admin']), (req, r
   const toArchive = alertStore.filter((a) => new Date(a.timestamp).getTime() < cutoffTime);
 
   if (toArchive.length > 0) {
-    alertStore = alertStore.filter((a) => new Date(a.timestamp).getTime() >= cutoffTime);
-    toArchive.forEach((a) => {
-      archivedAlertsStore.unshift({
+    const archived = toArchive.map((a) => ({
         id: a.id,
         timestamp: a.timestamp,
         severity: a.severity,
@@ -1793,12 +1768,15 @@ app.post('/api/alerts/archive-now', requireAuth, requireRole(['admin']), (req, r
         confidenceScore: a.confidenceScore,
         archivedAt: new Date().toISOString(),
         anonymized: false
-      });
-    });
+    }));
+    audit.saveAlerts(archived, true);
+    const removed = new Set(toArchive);
+    alertStore = alertStore.filter(a => !removed.has(a));
+    archivedAlertsStore = [...archived, ...archivedAlertsStore];
 
     recordAuditLog({
       action: 'ARCHIVE_ALERTS',
-      reason: `Moved ${toArchive.length} alerts older than 90 days to compressed archive store`
+      reason: `Moved ${toArchive.length} alerts older than 90 days to local archive store`
     });
 
     broadcastToWs({ type: 'ALERTS_UPDATED', alerts: alertStore });
@@ -1813,19 +1791,16 @@ app.post('/api/alerts/archive-now', requireAuth, requireRole(['admin']), (req, r
 });
 
 app.post('/api/alerts/anonymize-gdpr', requireAuth, requireRole(['admin']), (req, res) => {
-  let count = 0;
-  archivedAlertsStore.forEach((a) => {
-    if (!a.anonymized) {
-      a.sourceIp = anonymizeIpGdpr(a.sourceIp);
-      a.destIp = anonymizeIpGdpr(a.destIp);
-      a.anonymized = true;
-      count++;
-    }
-  });
+  const changes = archivedAlertsStore.filter(a => !a.anonymized).map(a => ({
+    ...a, sourceIp: '[redacted]', destIp: '[redacted]', anonymized: true
+  }));
+  const count = changes.length;
+  audit.saveAlerts(changes, true);
+  archivedAlertsStore = audit.alerts(true);
 
   recordAuditLog({
     action: 'ANONYMIZE_GDPR',
-    reason: `Anonymized IP addresses (PII) for ${count} archived alert records via SHA-256`
+    reason: `Redacted source and destination IP fields for ${count} archived alert records`
   });
 
   res.json({ success: true, anonymizedCount: count, totalArchived: archivedAlertsStore.length });

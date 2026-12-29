@@ -12,6 +12,7 @@ services:
       - HOST=0.0.0.0
       - NODE_ENV=production
       - SOC_USERS_FILE=/run/secrets/operators
+      - SOC_ALLOW_EXTERNAL_INTEL=${SOC_ALLOW_EXTERNAL_INTEL:-false}
       - DATABASE_URL=${DATABASE_URL}
       - SURICATA_LOG_PATH=/var/log/suricata/eve.json
       - JWT_SECRET=${JWT_SECRET}
