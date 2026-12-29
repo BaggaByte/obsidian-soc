@@ -16,6 +16,8 @@ import { exec, spawn } from 'child_process';
 import pino from 'pino';
 import bcrypt from 'bcryptjs';
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { openAudit } from './audit.mjs';
 import { loadOperators } from './operators.mjs';
 
 dotenv.config();
@@ -309,7 +311,7 @@ function requireAuth(req: any, res: any, next: any) {
   try {
     const decoded: any = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
-    next();
+    actor.run({ username: decoded.username, ip: req.ip }, next);
   } catch (err) {
     return res.status(401).json({ error: 'Invalid or expired access token' });
   }
@@ -879,52 +881,15 @@ interface AuditLogEntryServer {
   id: number;
   timestamp: string;
   userId: string;
-  action: 'BLOCK_IP' | 'UNBLOCK_IP' | 'ACK_ALERT' | 'RUN_SCAN' | 'SUPPRESS_RULE' | 'ARCHIVE_ALERTS' | 'ANONYMIZE_GDPR' | 'UPDATE_SETTINGS';
+  action: 'LOGIN' | 'BLOCK_IP' | 'UNBLOCK_IP' | 'ACK_ALERT' | 'RUN_SCAN' | 'SUPPRESS_RULE' | 'ARCHIVE_ALERTS' | 'ANONYMIZE_GDPR' | 'UPDATE_SETTINGS';
   targetIp?: string;
   alertId?: string;
   reason: string;
   analystIp: string;
 }
 
-let auditLogsStore: AuditLogEntryServer[] = [
-  {
-    id: 1,
-    timestamp: new Date(Date.now() - 14400000).toISOString(),
-    userId: 'analyst-rio',
-    action: 'BLOCK_IP',
-    targetIp: '185.220.101.5',
-    alertId: 'ALT-1001',
-    reason: 'Active CobaltStrike C2 beaconing threat null-routed via iptables',
-    analystIp: '10.0.0.42'
-  },
-  {
-    id: 2,
-    timestamp: new Date(Date.now() - 10800000).toISOString(),
-    userId: 'analyst-sarah',
-    action: 'ACK_ALERT',
-    targetIp: '103.152.220.8',
-    alertId: 'ALT-1003',
-    reason: 'Acknowledged port scan incident; assigned to tier-2 triage',
-    analystIp: '10.0.0.45'
-  },
-  {
-    id: 3,
-    timestamp: new Date(Date.now() - 7200000).toISOString(),
-    userId: 'analyst-rio',
-    action: 'SUPPRESS_RULE',
-    targetIp: '10.0.0.5',
-    reason: 'Added diagnostic scanner IP 10.0.0.5 to suppression list',
-    analystIp: '10.0.0.42'
-  },
-  {
-    id: 4,
-    timestamp: new Date(Date.now() - 3600000).toISOString(),
-    userId: 'system-auto',
-    action: 'UPDATE_SETTINGS',
-    reason: 'Updated IDS threshold sensitivity to 50 pps',
-    analystIp: '127.0.0.1'
-  }
-];
+const actor = new AsyncLocalStorage<{ username: string; ip: string }>();
+const audit = openAudit(process.env.SOC_AUDIT_FILE, process.env.NODE_ENV === 'production');
 
 function recordAuditLog(log: {
   userId?: string;
@@ -934,18 +899,16 @@ function recordAuditLog(log: {
   reason: string;
   analystIp?: string;
 }): AuditLogEntryServer {
-  const entry: AuditLogEntryServer = {
-    id: auditLogsStore.length + 1,
+  const current = actor.getStore();
+  return audit.append({
     timestamp: new Date().toISOString(),
-    userId: log.userId || 'analyst-rio',
+    userId: current?.username || log.userId || 'system',
     action: log.action,
     targetIp: log.targetIp || '',
     alertId: log.alertId || '',
     reason: log.reason,
-    analystIp: log.analystIp || '10.0.0.42'
-  };
-  auditLogsStore.unshift(entry);
-  return entry;
+    analystIp: current?.ip || log.analystIp || 'local'
+  });
 }
 
 // =========================================================
@@ -1554,7 +1517,8 @@ app.post('/api/auth/login', loginRateLimiter, async (req: any, res: any) => {
 
     recordAuditLog({
       userId: user.username,
-      action: 'UPDATE_SETTINGS',
+      analystIp: req.ip,
+      action: 'LOGIN',
       reason: `User '${user.username}' authenticated successfully as role '${user.role}'`
     });
 
@@ -1768,10 +1732,10 @@ app.post('/api/alerts/acknowledge', requireAuth, requireRole(['admin', 'analyst'
   res.status(400).json({ error: 'Invalid payload' });
 });
 
-// Audit Logs API (Immutable Append-Only Audit Trail)
+// Recent audit entries (the local file must be protected by the operator).
 app.get('/api/audit-logs', requireAuth, (req, res) => {
   const { q, action } = req.query;
-  let filtered = [...auditLogsStore];
+  let filtered: AuditLogEntryServer[] = audit.recent();
 
   if (action && action !== 'ALL') {
     filtered = filtered.filter((l) => l.action.toUpperCase() === String(action).toUpperCase());

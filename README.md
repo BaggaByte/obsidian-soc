@@ -157,3 +157,7 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 <div align="center">
   <sub>Built with ❤️ by BaggaByte & Community</sub>
 </div>
+
+### Operator audit storage
+
+Use Node 24 and set SOC_AUDIT_FILE to an absolute file in a private writable directory outside the web root. Compose mounts the audit_data volume there. The API returns the latest 1,000 entries and applies filters to this window. The database retains all entries. Monitor free space and back up the volume while stopped. Enforce access, retention and off-host archival separately. Local administrators can modify the file. This does not persist the live alert queue.

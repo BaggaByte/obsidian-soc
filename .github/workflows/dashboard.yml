@@ -43,6 +43,10 @@ jobs:
           const {token} = await response.json();
           const me = await fetch(root+'me',{headers:{Authorization:'Bearer '+token}});
           assert.equal((await me.json()).role,'viewer');
+          const audit = await fetch('http://127.0.0.1:3000/api/audit-logs',{headers:{Authorization:'Bearer '+token}});
+          const entries = await audit.json();
+          assert.equal(entries[0].action,'LOGIN');
+          assert.equal(entries[0].userId,'smoke');
           JS
       - if: failure()
         run: docker logs --tail 20 dashboard

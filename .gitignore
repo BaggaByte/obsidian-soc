@@ -42,3 +42,7 @@ operators*.json
 !.env.example
 *.key
 *.pem
+/data/
+/audit/
+*.db
+*.db-*

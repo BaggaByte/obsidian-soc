@@ -22,6 +22,7 @@ services:
     volumes:
       - /var/log/suricata:/var/log/suricata:ro
       - ./data:/app/data
+      - audit_data:/app/audit
     depends_on:
       obsidian_postgres:
         condition: service_healthy
@@ -64,6 +65,7 @@ services:
       - influxdb_data:/var/lib/influxdb2
 
 volumes:
+  audit_data:
   postgres_data:
   influxdb_data:
 
